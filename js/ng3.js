@@ -16,7 +16,7 @@
 
   /* Ссылки на каталог MACRO на a-butik.ru. Формат:
    *   все ЖК:        /#/macrocatalog/complexes/list?...           (фильтры: rooms=1&rooms=2, studio=null|0|1, areaFrom=60)
-   *   конкретный ЖК: /#/macrocatalog/complex/plan/<ID ЖК>?...
+   *   конкретный ЖК: /#/macrocatalog/complex/objects/<ID ЖК>?...  (plan — генплан, objects — список «Все объекты»)
    *   квартира:      /#/macrocatalog/unit/<ID квартиры>
    * Чтобы поменять, куда ведёт окно, достаточно поменять ссылку в MACRO или в SCENES ниже. */
   var MACRO_BASE = 'https://a-butik.ru/#/macrocatalog/';
@@ -27,7 +27,7 @@
     big: MACRO_BASE + 'complexes/list?studio=null&rooms=3&' + Q,
     small: MACRO_BASE + 'complexes/list?studio=null&rooms=1&' + Q,
     from60: MACRO_BASE + 'complexes/list?studio=null&areaFrom=60&' + Q,
-    beregVolgi: MACRO_BASE + 'complex/plan/4198566?studio=null&' + Q
+    beregVolgi: MACRO_BASE + 'complex/objects/4198566?studio=null&' + Q
   };
 
   /* Ссылки на каталог открываются в новой вкладке. Каталог MACRO читает фильтры из ссылки

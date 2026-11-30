@@ -24,7 +24,7 @@
   var MACRO = {
     all: MACRO_BASE + 'complexes/list?studio=null&' + Q,
     family: MACRO_BASE + 'complexes/list?studio=null&rooms=2&rooms=3&' + Q,
-    big: MACRO_BASE + 'complexes/list?studio=null&rooms=3&rooms=4&' + Q,
+    big: MACRO_BASE + 'complexes/list?studio=null&rooms=3&' + Q,
     small: MACRO_BASE + 'complexes/list?studio=null&rooms=1&' + Q,
     from60: MACRO_BASE + 'complexes/list?studio=null&areaFrom=60&' + Q,
     beregVolgi: MACRO_BASE + 'complex/plan/4198566?studio=null&' + Q
@@ -271,7 +271,7 @@
         '<g class="ng3-confetti"><rect x="10" y="10" width="2" height="4" fill="#ff7a7a"/><rect x="30" y="6" width="2" height="4" fill="#35b9f5"/><rect x="48" y="12" width="2" height="4" fill="#ffd36b"/></g></svg>',
       title: 'Новоселье под бой курантов',
       story: 'Ключи они получили 28 декабря и решили не ждать: праздник прямо среди коробок. Мебели ещё нет, зато места столько, что можно танцевать до утра.',
-      cta: '3- и 4-комнатные квартиры', link: MACRO.big
+      cta: 'Трёхкомнатные квартиры', link: MACRO.big
     },
     tv: {
       label: 'Смотрят кино',

@@ -479,7 +479,7 @@
   position: relative;
   z-index: 2;
   margin: 0 -16px;
-  padding: 56px 16px 100px;
+  padding: 80px 16px; /* одинаковый отступ: от домика до заголовка и от кнопки до конца блока */
   background: transparent; /* тот же ночной фон, что и у блока с домом */
   color: #fff;
 }
@@ -509,6 +509,7 @@
   .ng3-globe__base { width: 150px; height: 40px; }
   .ng3-predict__paper.is-result .ng3-predict__text { font-size: 22px; }
   .ng3-house { padding-top: 70px; }
+  .ng3-house__foot { padding: 60px 16px; }
   .ng3-house__lead { font-size: 15px; }
   .ng3-bld { margin-top: 44px; }
   .ng3-bld__facade { gap: 16px 14px; padding: 22px 26px; }

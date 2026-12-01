@@ -448,7 +448,8 @@
 
     spawn: function (anywhere) {
       var L = this.layer, z = Math.pow(Math.random(), 1.8); // большинство — дальние и мелкие
-      var size = (L.w < 768 ? 12 : 16) + z * (L.w < 768 ? 34 : 62);
+      // крупные (ближние) снежинки уменьшены на 20%, мелкие почти не меняются
+      var size = ((L.w < 768 ? 12 : 16) + z * (L.w < 768 ? 34 : 62)) * (1 - 0.2 * z);
       return {
         x: Math.random() * L.w, y: anywhere ? Math.random() * L.h : -size,
         z: z, size: size, d: this.designs[(Math.random() * this.designs.length) | 0],

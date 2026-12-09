@@ -173,11 +173,11 @@
           '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
         '</span>' +
         '<span class="aa-card__pricebox">' +
-          '<span class="aa-card__pricehead">' +
-            '<small>Цена сейчас</small>' +
-            '<span class="aa-card__was"><s>' + rub(f.oldPrice) + '</s><em data-aa-off></em></span>' +
+          '<small class="aa-card__label">Цена сейчас</small>' +
+          '<span class="aa-card__pricerow">' +
+            '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
+            '<span class="aa-card__was"><em data-aa-off></em><s>' + rub(f.oldPrice) + '</s></span>' +
           '</span>' +
-          '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
           '<span class="aa-card__timer"><span class="aa-card__bar"><i data-aa-bar></i></span><span data-aa-left></span></span>' +
         '</span>' +
         '<span class="aa-card__cta">Смотреть квартиру</span>' +

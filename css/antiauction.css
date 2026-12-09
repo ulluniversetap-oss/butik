@@ -40,6 +40,13 @@
 .aa__how span { font-size: 15px; line-height: 1.5; color: var(--aa-muted); }
 
 .aa__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.aa__list._single { grid-template-columns: 1fr; }
+.aa__list._single .aa-card { flex-direction: row; }
+.aa__list._single .aa-card__img { width: 52%; flex: none; aspect-ratio: auto; min-height: 440px; padding: 36px; }
+.aa__list._single .aa-card__body { flex: 1; justify-content: center; padding: 40px 44px; gap: 8px; }
+.aa__list._single .aa-card__name { font-size: 26px; }
+.aa__list._single .aa-card__price { font-size: 34px; }
+.aa__list._single .aa-card__cta { align-self: flex-start; padding: 16px 34px; }
 
 /* карточка в блоке */
 .aa-card {
@@ -186,6 +193,12 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
   .aa-flat__img img { max-height: 360px; }
 }
 @media (max-width: 767px) {
+  .aa__list._single .aa-card { flex-direction: column; }
+  .aa__list._single .aa-card__img { width: auto; min-height: 0; aspect-ratio: 4 / 3; padding: 24px; }
+  .aa__list._single .aa-card__body { padding: 22px 20px 24px; }
+  .aa__list._single .aa-card__name { font-size: 20px; }
+  .aa__list._single .aa-card__price { font-size: 26px; }
+  .aa__list._single .aa-card__cta { align-self: stretch; }
   .aa { padding: 60px 0; }
   .aa__head { margin-bottom: 32px; }
   .aa__lead { font-size: 16px; }

@@ -108,6 +108,7 @@
         '</div>' +
       '</div>';
     var list = sec.querySelector('.aa__list');
+    if (AUCTION.flats.length === 1) list.classList.add('_single');
     AUCTION.flats.forEach(function (f, i) { list.appendChild(buildCard(f, i)); });
     return sec;
   }

@@ -27,6 +27,26 @@
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
       {
+        macroId: 7188009,
+        title: '1-комнатная квартира №1',
+        rooms: '1 комната',
+        complex: 'ЖК «Герои поколений»',
+        queue: 'третья очередь',
+        address: 'ул. им. Расула Гамзатова, 24',
+        area: 34.63,
+        floor: 1, floors: 4,
+        entrance: 1,
+        material: 'Кирпич',
+        deadline: 'Декабрь 2027',
+        finish: 'Без отделки',
+        oldPrice: 5713950,
+        startPrice: 4759000,
+        minPrice: 4200000,
+        startAt: '2026-12-09T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7188009.jpg',
+        floorPlan: 'images/antiauction/floor-7188011.jpg'   // тот же 1 этаж 1 подъезда
+      },
+      {
         macroId: 7188011,
         title: '2-комнатная квартира №3',
         rooms: '2 комнаты',
@@ -45,6 +65,26 @@
         startAt: '2026-12-09T12:00:00+03:00',
         plan: 'images/antiauction/plan-7188011.jpg',
         floorPlan: 'images/antiauction/floor-7188011.jpg'
+      },
+      {
+        macroId: 7188057,
+        title: '3-комнатная квартира №49',
+        rooms: '3 комнаты',
+        complex: 'ЖК «Герои поколений»',
+        queue: 'третья очередь',
+        address: 'ул. им. Расула Гамзатова, 24',
+        area: 88.77,
+        floor: 4, floors: 4,
+        entrance: 1,
+        material: 'Кирпич',
+        deadline: 'Декабрь 2027',
+        finish: 'Без отделки',
+        oldPrice: 14647050,
+        startPrice: 12449993,
+        minPrice: 11500000,
+        startAt: '2026-12-09T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7188057.jpg',
+        floorPlan: 'images/antiauction/floor-7188057.jpg'
       }
     ]
   };
@@ -94,23 +134,27 @@
     sec.innerHTML =
       '<div class="container">' +
         '<div class="aa__head">' +
-          '<div class="aa__badge"><span class="aa__pulse" aria-hidden="true"></span>Новогоднее предложение</div>' +
-          '<h2 class="aa__title title" id="aa-title">' + esc(AUCTION.title) + '</h2>' +
-          '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше. Решайте, когда пора.</p>' +
+          '<div class="aa__intro">' +
+            '<div class="aa__badge"><span class="aa__pulse" aria-hidden="true"></span>Новогоднее предложение</div>' +
+            '<h2 class="aa__title title" id="aa-title">' + esc(AUCTION.title) + '</h2>' +
+            '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.</p>' +
+          '</div>' +
+          '<button type="button" class="aa__rules-btn" data-rules><span class="aa__rules-icon" aria-hidden="true">?</span>Как работает антиаукцион</button>' +
         '</div>' +
-        '<div class="aa__grid">' +
-          '<ol class="aa__how">' +
-            '<li><b>Цена падает</b><span>−' + rub(AUCTION.stepRub) + ' каждую минуту до минимальной цены</span></li>' +
-            '<li><b>Вы решаете</b><span>Нажимаете «Забронировать» — цена фиксируется в этот момент</span></li>' +
-            '<li><b>Подтверждаете</b><span>Проверяете данные, менеджер перезванивает и закрепляет бронь</span></li>' +
-          '</ol>' +
-          '<div class="aa__list"></div>' +
-        '</div>' +
+        '<div class="aa__list"></div>' +
       '</div>';
     var list = sec.querySelector('.aa__list');
-    if (AUCTION.flats.length === 1) list.classList.add('_single');
     AUCTION.flats.forEach(function (f, i) { list.appendChild(buildCard(f, i)); });
+    sec.querySelector('[data-rules]').addEventListener('click', openRules);
     return sec;
+  }
+
+  function openRules() {
+    if (!modal) modal = new Modal();
+    cur = null; step = 'rules';
+    render();
+    modal.show();
+    goal('antiauction_rules');
   }
 
   function buildCard(f, i) {
@@ -226,6 +270,21 @@
 
   function render() {
     var f = cur, b = modal.body;
+    if (step === 'rules') {
+      b.innerHTML =
+        '<div class="aa-form aa-rules">' +
+          '<div class="aa-form__step">Новогоднее предложение</div>' +
+          '<h3 class="aa-form__title" id="aa-modal-title">Как работает антиаукцион</h3>' +
+          '<ol class="aa-rules__list">' +
+            '<li><b>Цена падает</b><span>Каждую минуту цена квартиры снижается на ' + rub(AUCTION.stepRub) + ' — до минимальной цены, ниже которой не опускается.</span></li>' +
+            '<li><b>Вы решаете, когда пора</b><span>Нажимаете «Забронировать по этой цене» — цена фиксируется в эту секунду и дальше для вас не меняется.</span></li>' +
+            '<li><b>Подтверждаете бронь</b><span>Оставляете имя и телефон, проверяете данные и подтверждаете. Менеджер перезвонит и закрепит квартиру за вами.</span></li>' +
+          '</ol>' +
+          '<p class="aa-form__text">Квартир в аукционе немного: если кто-то забронирует раньше, квартира уйдёт по его цене.</p>' +
+          '<button type="button" class="aa-btn" data-close data-autofocus>Понятно</button>' +
+        '</div>';
+      return;
+    }
     if (step === 'card') {
       b.innerHTML =
         '<div class="aa-flat">' +

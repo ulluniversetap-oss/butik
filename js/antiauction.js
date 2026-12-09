@@ -304,29 +304,30 @@
             '<div class="aa-flat__img"><img src="' + esc(f.plan) + '" alt="Планировка: ' + esc(f.title) + '"></div>' +
           '</div>' +
           '<div class="aa-flat__side">' +
-            '<div class="aa-flat__complex">' + esc(f.complex) + ', ' + esc(f.queue) + '</div>' +
-            '<h3 class="aa-flat__title" id="aa-modal-title">' + esc(f.title) + '</h3>' +
-            '<div class="aa-flat__addr">' + esc(f.address) + '</div>' +
-            '<dl class="aa-flat__facts">' +
-              '<div><dt>Этаж</dt><dd>' + f.floor + ' из ' + f.floors + '</dd></div>' +
-              '<div><dt>Подъезд</dt><dd>' + f.entrance + '</dd></div>' +
-              '<div><dt>Срок сдачи</dt><dd>' + esc(f.deadline) + '</dd></div>' +
-              '<div><dt>Дом</dt><dd>' + esc(f.material) + '</dd></div>' +
-            '</dl>' +
-            '<div class="aa-flat__banner">' +
-              '<b>Антиаукцион</b>' +
-              '<span>Цена падает каждую минуту. Решай, когда пора!</span>' +
+            '<div class="aa-flat__head">' +
+              '<div class="aa-card__complex">' + esc(f.complex) + ' · ' + esc(f.queue) + '</div>' +
+              '<h3 class="aa-flat__title" id="aa-modal-title">' + esc(f.title) + '</h3>' +
+              '<div class="aa-flat__addr">' + esc(f.address) + '</div>' +
             '</div>' +
-            '<div class="aa-flat__chips"><span>' + esc(f.rooms) + '</span><span>' + esc(f.finish) + '</span></div>' +
-            '<div class="aa-flat__price-row">' +
-              '<div class="aa-flat__area">' + area(f.area) + '</div>' +
-              '<div class="aa-flat__prices">' +
-                '<div class="aa-flat__price" data-aa-mprice aria-live="polite"></div>' +
-                '<s class="aa-flat__old">' + rub(f.oldPrice) + '</s>' +
+            '<div class="aa-card__facts aa-flat__facts">' +
+              '<span><b>' + area(f.area) + '</b></span>' +
+              '<span><b>' + esc(f.rooms) + '</b></span>' +
+              '<span><b>' + f.floor + '</b><small>этаж из ' + f.floors + '</small></span>' +
+              '<span><small>Подъезд</small><b>' + f.entrance + '</b></span>' +
+              '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
+              '<span><small>Дом</small><b>' + esc(f.material) + '</b></span>' +
+              '<span><b>' + esc(f.finish) + '</b></span>' +
+            '</div>' +
+            '<div class="aa-card__pricebox aa-flat__pricebox">' +
+              '<div class="aa-card__pricehead">' +
+                '<small>Цена сейчас</small>' +
+                '<span class="aa-card__was"><s>' + rub(f.oldPrice) + '</s><em data-aa-moff></em></span>' +
               '</div>' +
+              '<div class="aa-card__price aa-flat__price" data-aa-mprice aria-live="polite"></div>' +
+              '<div class="aa-card__timer"><span class="aa-card__bar"><i data-aa-mbar></i></span><span data-aa-mleft></span></div>' +
+              '<div class="aa-flat__dropped" data-aa-mdropped></div>' +
             '</div>' +
-            '<div class="aa-flat__timer"><span class="aa-card__bar"><i data-aa-mbar></i></span><span data-aa-mleft></span></div>' +
-            '<div class="aa-flat__dropped" data-aa-mdropped></div>' +
+            '<p class="aa-flat__note">Цена снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Бронь фиксирует цену на момент нажатия.</p>' +
             '<button type="button" class="aa-btn" data-book data-autofocus>Забронировать по этой цене</button>' +
             '<a class="aa-flat__macro" href="' + MACRO_UNIT + f.macroId + '" target="_blank" rel="noopener">Полная карточка в каталоге</a>' +
           '</div>' +
@@ -430,12 +431,14 @@
     var pr = b.querySelector('[data-aa-mprice]');
     if (!pr) return;
     var prev = pr.getAttribute('data-v');
-    pr.textContent = rub(s.price) + ' ↓';
+    pr.textContent = rub(s.price);
     if (prev && +prev !== s.price) flash(pr);
     pr.setAttribute('data-v', s.price);
+    b.querySelector('[data-aa-moff]').textContent = '−' + Math.round((1 - s.price / cur.oldPrice) * 100) + '%';
     b.querySelector('[data-aa-mbar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
-    b.querySelector('[data-aa-mleft]').textContent = s.done ? 'Достигнута минимальная цена' : 'Следующее снижение через ' + mmss(s.left);
-    b.querySelector('[data-aa-mdropped]').textContent = s.dropped > 0 ? 'С начала аукциона цена снизилась на ' + rub(s.dropped) : 'Аукцион только начался';
+    b.querySelector('[data-aa-mleft]').textContent = s.done ? 'Минимальная цена' : 'Снижение через ' + mmss(s.left);
+    var dr = b.querySelector('[data-aa-mdropped]');
+    dr.innerHTML = s.dropped > 0 ? '<span>С начала аукциона</span><b>−' + rub(s.dropped) + '</b>' : '<span>Аукцион только начался</span>';
   }
 
   /* ---------- отправка заявки ---------- */

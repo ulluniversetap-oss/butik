@@ -49,6 +49,7 @@
 .aa ~ .news { background: #fff; }
 .aa ~ .white-block,
 .aa ~ .developer-info { background: var(--color-gray-600, #f2f3f7); }
+body:has(.aa) .footer { background: #fff; }
 
 /* карточка в блоке */
 .aa-card {

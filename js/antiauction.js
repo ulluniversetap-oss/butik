@@ -270,6 +270,7 @@
 
   function render() {
     var f = cur, b = modal.body;
+    modal.root.querySelector('.aa-modal__card').classList.toggle('_narrow', step !== 'card');
     if (step === 'rules') {
       b.innerHTML =
         '<div class="aa-form aa-rules">' +

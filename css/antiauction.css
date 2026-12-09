@@ -99,6 +99,9 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
   transform: translateY(16px) scale(.98); opacity: 0; transition: transform .3s ease, opacity .3s ease;
 }
 .aa-modal.is-open .aa-modal__card { transform: none; opacity: 1; }
+.aa-modal__card._narrow { width: min(640px, 100%); }
+.aa-modal__card._narrow .aa-form { max-width: none; }
+html.aa-lock .marquiz-widget { visibility: hidden; }
 .aa-modal__close {
   position: absolute; top: 14px; right: 14px; z-index: 2;
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;

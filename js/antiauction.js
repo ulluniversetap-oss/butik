@@ -168,8 +168,8 @@
         '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
         '<span class="aa-card__name">' + esc(f.title) + '</span>' +
         '<span class="aa-card__facts">' +
-          '<span><small>Площадь</small><b>' + area(f.area) + '</b></span>' +
-          '<span><small>Этаж</small><b>' + f.floor + ' из ' + f.floors + '</b></span>' +
+          '<span><b>' + area(f.area) + '</b></span>' +
+          '<span><b>' + f.floor + '</b><small>этаж из ' + f.floors + '</small></span>' +
           '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
         '</span>' +
         '<span class="aa-card__pricebox">' +

@@ -72,16 +72,15 @@ body:has(.aa) .footer { background: #fff; }
 .aa-card__complex { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--aa-muted); }
 .aa-card__name { margin-top: 8px; font-size: 21px; font-weight: 600; line-height: 1.25; }
 
-.aa-card__facts {
-  display: grid; grid-template-columns: 1fr .85fr 1.25fr;
-  margin: 20px 0; padding: 14px 0;
-  border-top: 1px solid var(--aa-line); border-bottom: 1px solid var(--aa-line);
+.aa-card__facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+.aa-card__facts > span {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--aa-line); background: #fff;
+  font-size: 14px; line-height: 1.2; white-space: nowrap;
 }
-.aa-card__facts > span { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
-.aa-card__facts > span:first-child { padding-left: 0; }
-.aa-card__facts > span + span { border-left: 1px solid var(--aa-line); }
-.aa-card__facts small { font-size: 12px; color: var(--aa-muted); }
-.aa-card__facts b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.aa-card__facts small { font-size: 13px; color: var(--aa-muted); }
+.aa-card__facts b { font-weight: 600; }
 
 .aa-card__pricebox { display: flex; flex-direction: column; padding: 16px 18px; margin-bottom: 20px; border-radius: 14px; background: var(--aa-bg); }
 .aa-card__pricehead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

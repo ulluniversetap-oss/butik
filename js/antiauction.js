@@ -1,0 +1,411 @@
+/*
+ * Антиаукцион «А» Бутик — новогоднее предложение.
+ * Блок встаёт после списка ЖК. Цена каждой квартиры снижается на STEP ₽ каждую минуту
+ * от момента старта до минимальной цены. Клик по карточке открывает карточку квартиры,
+ * бронь — в два шага: форма → подтверждение (не «в один клик»).
+ *
+ * Квартиры и правила аукциона — в AUCTION ниже. Данные квартиры берём из карточки MACRO
+ * (https://a-butik.ru/#/macrocatalog/unit/<ID>).
+ *
+ * Заявка уходит на AUCTION.endpoint (POST JSON). Пока endpoint пустой — тестовый режим:
+ * заявка не отправляется, её содержимое пишется в консоль браузера.
+ * В заявке: квартира, цена в момент брони, имя, телефон, UTM-метки, страница, источник.
+ * Отключить блок для проверки: ?aa=off
+ */
+(function () {
+  'use strict';
+
+  if (/[?&]aa=off\b/.test(location.search)) return;
+
+  var AUCTION = {
+    stepRub: 350,                         // на сколько снижается цена
+    stepMs: 60 * 1000,                    // как часто (раз в минуту)
+    endpoint: '',                         // куда отправлять заявку (POST JSON); пусто — тестовый режим
+    metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
+    metrikaHost: 'a-butik.ru',
+    title: 'Антиаукцион',
+    subtitle: 'Новогоднее предложение: цена падает каждую минуту',
+    flats: [
+      {
+        macroId: 7188011,
+        title: '2-комнатная квартира №3',
+        rooms: '2 комнаты',
+        complex: 'ЖК «Герои поколений»',
+        queue: 'третья очередь',
+        address: 'ул. им. Расула Гамзатова, 24',
+        area: 58.29,
+        floor: 1, floors: 4,
+        entrance: 1,
+        material: 'Кирпич',
+        deadline: 'Декабрь 2027',
+        finish: 'Без отделки',
+        oldPrice: 9734430,                // цена без скидок (зачёркнутая)
+        startPrice: 8274266,              // цена на старте аукциона
+        minPrice: 7500000,                // ниже не опускается
+        startAt: '2026-12-09T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7188011.jpg',
+        floorPlan: 'images/antiauction/floor-7188011.jpg'
+      }
+    ]
+  };
+
+  var MACRO_UNIT = 'https://a-butik.ru/#/macrocatalog/unit/';
+
+  /* ---------- утилиты ---------- */
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function rub(n) { return Math.round(n).toLocaleString('ru-RU').replace(/ | /g, ' ') + ' ₽'; }
+  function area(n) { return n.toLocaleString('ru-RU') + ' м²'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function state(f, now) {
+    var t0 = Date.parse(f.startAt);
+    var elapsed = Math.max(0, now - t0);
+    var steps = Math.floor(elapsed / AUCTION.stepMs);
+    var maxSteps = Math.floor((f.startPrice - f.minPrice) / AUCTION.stepRub);
+    var done = steps >= maxSteps;
+    var price = done ? f.minPrice : f.startPrice - steps * AUCTION.stepRub;
+    var left = done ? 0 : AUCTION.stepMs - (elapsed % AUCTION.stepMs);
+    return { price: price, dropped: f.startPrice - price, left: left, done: done, started: now >= t0 };
+  }
+  function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+  /* ---------- UTM: запоминаем на входе, отдаём в заявку ---------- */
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid', 'gclid'];
+  function readUtm() {
+    var p = new URLSearchParams(location.search), got = {}, has = false;
+    UTM_KEYS.forEach(function (k) { if (p.get(k)) { got[k] = p.get(k); has = true; } });
+    try {
+      if (has) sessionStorage.setItem('aa_utm', JSON.stringify(got));
+      return JSON.parse(sessionStorage.getItem('aa_utm') || '{}');
+    } catch (e) { return got; }
+  }
+  var UTM = readUtm();
+
+  function goal(name, params) {
+    if (location.hostname.replace(/^www\./, '') !== AUCTION.metrikaHost) return;
+    if (typeof window.ym === 'function') { try { window.ym(AUCTION.metrikaId, 'reachGoal', name, params); } catch (e) {} }
+  }
+
+  /* ---------- блок на странице ---------- */
+  function buildSection() {
+    var sec = el('section', 'aa');
+    sec.id = 'antiauction';
+    sec.setAttribute('aria-labelledby', 'aa-title');
+    sec.innerHTML =
+      '<div class="container">' +
+        '<div class="aa__head">' +
+          '<div class="aa__badge"><span class="aa__pulse" aria-hidden="true"></span>Новогоднее предложение</div>' +
+          '<h2 class="aa__title title" id="aa-title">' + esc(AUCTION.title) + '</h2>' +
+          '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше. Решайте, когда пора.</p>' +
+        '</div>' +
+        '<div class="aa__grid">' +
+          '<ol class="aa__how">' +
+            '<li><b>Цена падает</b><span>−' + rub(AUCTION.stepRub) + ' каждую минуту до минимальной цены</span></li>' +
+            '<li><b>Вы решаете</b><span>Нажимаете «Забронировать» — цена фиксируется в этот момент</span></li>' +
+            '<li><b>Подтверждаете</b><span>Проверяете данные, менеджер перезванивает и закрепляет бронь</span></li>' +
+          '</ol>' +
+          '<div class="aa__list"></div>' +
+        '</div>' +
+      '</div>';
+    var list = sec.querySelector('.aa__list');
+    AUCTION.flats.forEach(function (f, i) { list.appendChild(buildCard(f, i)); });
+    return sec;
+  }
+
+  function buildCard(f, i) {
+    var a = el('button', 'aa-card');
+    a.type = 'button';
+    a.setAttribute('aria-label', f.title + ', ' + f.complex + ' — открыть карточку');
+    a.innerHTML =
+      '<span class="aa-card__tag">−' + rub(AUCTION.stepRub) + '/мин</span>' +
+      '<span class="aa-card__img"><img src="' + esc(f.plan) + '" alt="" loading="lazy" decoding="async"></span>' +
+      '<span class="aa-card__body">' +
+        '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
+        '<span class="aa-card__name">' + esc(f.title) + '</span>' +
+        '<span class="aa-card__meta">' + area(f.area) + ' · этаж ' + f.floor + ' из ' + f.floors + ' · ' + esc(f.deadline) + '</span>' +
+        '<span class="aa-card__prices">' +
+          '<s class="aa-card__old">' + rub(f.oldPrice) + '</s>' +
+          '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
+        '</span>' +
+        '<span class="aa-card__timer"><span class="aa-card__bar"><i data-aa-bar></i></span><span data-aa-left></span></span>' +
+        '<span class="aa-card__cta">Смотреть квартиру</span>' +
+      '</span>';
+    a.addEventListener('click', function () { openFlat(i); });
+    cards.push({ f: f, root: a });
+    return a;
+  }
+
+  var cards = [];
+  var lastPrice = {};
+
+  function paint() {
+    var now = Date.now();
+    cards.forEach(function (c) {
+      var s = state(c.f, now);
+      var pr = c.root.querySelector('[data-aa-price]');
+      var key = c.f.macroId;
+      pr.textContent = rub(s.price);
+      if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
+      lastPrice[key] = s.price;
+      c.root.querySelector('[data-aa-bar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
+      c.root.querySelector('[data-aa-left]').textContent = s.done ? 'Минимальная цена' : 'Снижение через ' + mmss(s.left);
+    });
+    if (modal && modal.open_) paintModal(now);
+  }
+  function flash(node) {
+    node.classList.remove('is-drop');
+    void node.offsetWidth;
+    node.classList.add('is-drop');
+  }
+
+  /* ---------- карточка квартиры (модальное окно) ---------- */
+  var modal = null;
+  var cur = null;        // текущая квартира
+  var step = 'card';     // card → form → confirm → done
+  var locked = null;     // цена, зафиксированная в момент нажатия «Забронировать»
+  var lead = {};
+
+  function Modal() {
+    var self = this;
+    this.root = el('div', 'aa-modal');
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('aria-labelledby', 'aa-modal-title');
+    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button><div class="aa-modal__body"></div></div>';
+    this.body = this.root.querySelector('.aa-modal__body');
+    this.root.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) self.close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!self.open_) return;
+      if (e.key === 'Escape') self.close();
+      if (e.key === 'Tab') trap(e, self.root);
+    });
+    document.body.appendChild(this.root);
+  }
+  Modal.prototype.show = function () {
+    this.prevFocus = document.activeElement;
+    this.open_ = true;
+    this.root.classList.add('is-open');
+    document.documentElement.classList.add('aa-lock');
+    pauseSmoother(true);
+    focusFirst(this.root);
+  };
+  Modal.prototype.close = function () {
+    this.open_ = false;
+    this.root.classList.remove('is-open');
+    document.documentElement.classList.remove('aa-lock');
+    pauseSmoother(false);
+    if (this.prevFocus && this.prevFocus.focus) this.prevFocus.focus();
+  };
+  function focusFirst(root) {
+    setTimeout(function () {
+      var f = root.querySelector('[data-autofocus]') || root.querySelector('.aa-modal__close');
+      if (f) f.focus({ preventScroll: true });
+    }, 60);
+  }
+  function trap(e, root) {
+    var f = [].filter.call(root.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])'), function (n) { return !n.disabled && n.offsetParent !== null; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function pauseSmoother(p) {
+    try { var sm = window.ScrollSmoother && window.ScrollSmoother.get(); if (sm) sm.paused(p); } catch (e) {}
+  }
+
+  function openFlat(i) {
+    if (!modal) modal = new Modal();
+    cur = AUCTION.flats[i];
+    step = 'card'; locked = null; lead = {};
+    render();
+    modal.show();
+    goal('antiauction_open', { flat: cur.macroId });
+  }
+
+  function render() {
+    var f = cur, b = modal.body;
+    if (step === 'card') {
+      b.innerHTML =
+        '<div class="aa-flat">' +
+          '<div class="aa-flat__media">' +
+            '<div class="aa-flat__tabs" role="tablist" aria-label="Вид">' +
+              '<button type="button" role="tab" aria-selected="true" data-view="plan">Планировка</button>' +
+              '<button type="button" role="tab" aria-selected="false" data-view="floor">На этаже</button>' +
+            '</div>' +
+            '<div class="aa-flat__img"><img src="' + esc(f.plan) + '" alt="Планировка: ' + esc(f.title) + '"></div>' +
+          '</div>' +
+          '<div class="aa-flat__side">' +
+            '<div class="aa-flat__complex">' + esc(f.complex) + ', ' + esc(f.queue) + '</div>' +
+            '<h3 class="aa-flat__title" id="aa-modal-title">' + esc(f.title) + '</h3>' +
+            '<div class="aa-flat__addr">' + esc(f.address) + '</div>' +
+            '<dl class="aa-flat__facts">' +
+              '<div><dt>Этаж</dt><dd>' + f.floor + ' из ' + f.floors + '</dd></div>' +
+              '<div><dt>Подъезд</dt><dd>' + f.entrance + '</dd></div>' +
+              '<div><dt>Срок сдачи</dt><dd>' + esc(f.deadline) + '</dd></div>' +
+              '<div><dt>Дом</dt><dd>' + esc(f.material) + '</dd></div>' +
+            '</dl>' +
+            '<div class="aa-flat__banner">' +
+              '<b>Антиаукцион</b>' +
+              '<span>Цена падает каждую минуту. Решай, когда пора!</span>' +
+            '</div>' +
+            '<div class="aa-flat__chips"><span>' + esc(f.rooms) + '</span><span>' + esc(f.finish) + '</span></div>' +
+            '<div class="aa-flat__price-row">' +
+              '<div class="aa-flat__area">' + area(f.area) + '</div>' +
+              '<div class="aa-flat__prices">' +
+                '<div class="aa-flat__price" data-aa-mprice aria-live="polite"></div>' +
+                '<s class="aa-flat__old">' + rub(f.oldPrice) + '</s>' +
+              '</div>' +
+            '</div>' +
+            '<div class="aa-flat__timer"><span class="aa-card__bar"><i data-aa-mbar></i></span><span data-aa-mleft></span></div>' +
+            '<div class="aa-flat__dropped" data-aa-mdropped></div>' +
+            '<button type="button" class="aa-btn" data-book data-autofocus>Забронировать по этой цене</button>' +
+            '<a class="aa-flat__macro" href="' + MACRO_UNIT + f.macroId + '" target="_blank" rel="noopener">Полная карточка в каталоге</a>' +
+          '</div>' +
+        '</div>';
+      b.querySelectorAll('[data-view]').forEach(function (t) {
+        t.addEventListener('click', function () {
+          b.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
+          var img = b.querySelector('.aa-flat__img img');
+          var floor = t.getAttribute('data-view') === 'floor';
+          img.src = floor ? f.floorPlan : f.plan;
+          img.alt = (floor ? 'Расположение на этаже: ' : 'Планировка: ') + f.title;
+        });
+      });
+      b.querySelector('[data-book]').addEventListener('click', function () {
+        locked = state(f, Date.now()).price;
+        step = 'form'; render(); focusFirst(modal.root);
+        goal('antiauction_book_click', { flat: f.macroId, price: locked });
+      });
+      paintModal(Date.now());
+      return;
+    }
+
+    if (step === 'form') {
+      b.innerHTML =
+        '<form class="aa-form" novalidate>' +
+          '<div class="aa-form__step">Шаг 1 из 2 · Бронирование</div>' +
+          '<h3 class="aa-form__title" id="aa-modal-title">Фиксируем цену ' + rub(locked) + '</h3>' +
+          '<p class="aa-form__text">' + esc(f.title) + ', ' + area(f.area) + ', ' + esc(f.complex) + '. Цена зафиксирована на момент нажатия — дальше она для вас не изменится.</p>' +
+          '<label class="aa-field"><span>Имя</span><input name="name" type="text" autocomplete="name" required data-autofocus value="' + esc(lead.name || '') + '"></label>' +
+          '<label class="aa-field"><span>Телефон</span><input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" required value="' + esc(lead.tel || '') + '"></label>' +
+          '<label class="aa-check"><input type="checkbox" name="agree" required' + (lead.agree ? ' checked' : '') + '><span>Даю согласие на <a href="https://a-butik.ru/local/templates/abutik/assets/documents/soglasie-na-obrabotku-personalnyh-dannyh-2.pdf" target="_blank" rel="noopener">обработку персональных данных</a></span></label>' +
+          '<div class="aa-form__err" role="alert"></div>' +
+          '<div class="aa-form__actions">' +
+            '<button type="button" class="aa-btn aa-btn_ghost" data-back>Назад</button>' +
+            '<button type="submit" class="aa-btn">Продолжить</button>' +
+          '</div>' +
+        '</form>';
+      var form = b.querySelector('form');
+      var tel = form.tel;
+      if (window.IMask) { try { window.IMask(tel, { mask: '+{7} (000) 000-00-00' }); } catch (e) {} }
+      b.querySelector('[data-back]').addEventListener('click', function () { step = 'card'; render(); });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = form.name.value.trim(), phone = tel.value.replace(/\D/g, ''), err = '';
+        if (name.length < 2) err = 'Укажите имя';
+        else if (phone.length !== 11) err = 'Укажите телефон полностью';
+        else if (!form.agree.checked) err = 'Нужно согласие на обработку данных';
+        if (err) { form.querySelector('.aa-form__err').textContent = err; return; }
+        lead = { name: name, tel: tel.value, agree: true };
+        step = 'confirm'; render(); focusFirst(modal.root);
+      });
+      return;
+    }
+
+    if (step === 'confirm') {
+      b.innerHTML =
+        '<div class="aa-form">' +
+          '<div class="aa-form__step">Шаг 2 из 2 · Подтверждение</div>' +
+          '<h3 class="aa-form__title" id="aa-modal-title">Подтвердите бронь</h3>' +
+          '<dl class="aa-sum">' +
+            '<div><dt>Квартира</dt><dd>' + esc(f.title) + ', ' + area(f.area) + '</dd></div>' +
+            '<div><dt>Комплекс</dt><dd>' + esc(f.complex) + ', ' + esc(f.address) + '</dd></div>' +
+            '<div><dt>Цена брони</dt><dd class="aa-sum__price">' + rub(locked) + '</dd></div>' +
+            '<div><dt>Имя</dt><dd>' + esc(lead.name) + '</dd></div>' +
+            '<div><dt>Телефон</dt><dd>' + esc(lead.tel) + '</dd></div>' +
+          '</dl>' +
+          '<p class="aa-form__text">После подтверждения менеджер позвонит, проверит данные и закрепит квартиру за вами по этой цене.</p>' +
+          '<div class="aa-form__err" role="alert"></div>' +
+          '<div class="aa-form__actions">' +
+            '<button type="button" class="aa-btn aa-btn_ghost" data-edit>Изменить</button>' +
+            '<button type="button" class="aa-btn" data-confirm data-autofocus>Подтвердить бронь</button>' +
+          '</div>' +
+        '</div>';
+      b.querySelector('[data-edit]').addEventListener('click', function () { step = 'form'; render(); });
+      b.querySelector('[data-confirm]').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true; btn.textContent = 'Отправляем…';
+        send(f).then(function () {
+          step = 'done'; render(); focusFirst(modal.root);
+          goal('antiauction_booking', { flat: f.macroId, price: locked });
+        }, function () {
+          btn.disabled = false; btn.textContent = 'Подтвердить бронь';
+          b.querySelector('.aa-form__err').textContent = 'Не получилось отправить. Попробуйте ещё раз или позвоните +7 (8442) 52-22-22.';
+        });
+      });
+      return;
+    }
+
+    b.innerHTML =
+      '<div class="aa-form aa-form_done">' +
+        '<div class="aa-done__icon" aria-hidden="true">✓</div>' +
+        '<h3 class="aa-form__title" id="aa-modal-title">Заявка на бронь отправлена</h3>' +
+        '<p class="aa-form__text">' + esc(f.title) + ' в ' + esc(f.complex) + ' — ' + rub(locked) + '. Менеджер позвонит в ближайшее время и подтвердит бронь.</p>' +
+        '<button type="button" class="aa-btn" data-close data-autofocus>Хорошо</button>' +
+      '</div>';
+  }
+
+  function paintModal(now) {
+    if (step !== 'card') return;
+    var b = modal.body, s = state(cur, now);
+    var pr = b.querySelector('[data-aa-mprice]');
+    if (!pr) return;
+    var prev = pr.getAttribute('data-v');
+    pr.textContent = rub(s.price) + ' ↓';
+    if (prev && +prev !== s.price) flash(pr);
+    pr.setAttribute('data-v', s.price);
+    b.querySelector('[data-aa-mbar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
+    b.querySelector('[data-aa-mleft]').textContent = s.done ? 'Достигнута минимальная цена' : 'Следующее снижение через ' + mmss(s.left);
+    b.querySelector('[data-aa-mdropped]').textContent = s.dropped > 0 ? 'С начала аукциона цена снизилась на ' + rub(s.dropped) : 'Аукцион только начался';
+  }
+
+  /* ---------- отправка заявки ---------- */
+  function send(f) {
+    var payload = {
+      form: 'antiauction',
+      flat: { macroId: f.macroId, title: f.title, complex: f.complex, area: f.area, floor: f.floor, macroUrl: MACRO_UNIT + f.macroId },
+      price: locked,
+      startPrice: f.startPrice,
+      oldPrice: f.oldPrice,
+      name: lead.name,
+      phone: lead.tel,
+      utm: UTM,
+      page: location.href,
+      referrer: document.referrer,
+      at: new Date().toISOString()
+    };
+    if (!AUCTION.endpoint) {
+      if (window.console) console.info('[Антиаукцион] тестовый режим, заявка не отправлена:', payload);
+      return new Promise(function (r) { setTimeout(r, 500); });
+    }
+    return fetch(AUCTION.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+  }
+
+  /* ---------- запуск ---------- */
+  function mount() {
+    var list = document.querySelector('[data-project-container]');
+    var anchor = list && list.closest('.white-block');
+    if (!anchor) return;
+    anchor.parentNode.insertBefore(buildSection(), anchor.nextSibling);
+    paint();
+    setInterval(paint, 1000);
+    try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();

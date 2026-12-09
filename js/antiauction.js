@@ -23,7 +23,7 @@
     endpoint: '',                         // куда отправлять заявку (POST JSON); пусто — тестовый режим
     metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
     metrikaHost: 'a-butik.ru',
-    title: 'Антиаукцион',
+    title: 'Новогодний антиаукцион',
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
       {
@@ -135,9 +135,8 @@
       '<div class="container">' +
         '<div class="aa__head">' +
           '<div class="aa__intro">' +
-            '<div class="aa__badge"><span class="aa__pulse" aria-hidden="true"></span>Новогоднее предложение</div>' +
             '<h2 class="aa__title title" id="aa-title">' + esc(AUCTION.title) + '</h2>' +
-            '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.</p>' +
+            '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.</p>' +
           '</div>' +
           '<button type="button" class="aa__rules-btn" data-rules><span class="aa__rules-icon" aria-hidden="true">?</span>Как работает антиаукцион</button>' +
         '</div>' +

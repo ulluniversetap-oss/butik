@@ -66,7 +66,7 @@ body:has(.aa) .footer { background: #fff; }
   padding: 6px 12px; border-radius: 999px; background: var(--aa-red); color: #fff;
   font-size: 13px; font-weight: 600;
 }
-.aa-card__img { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--aa-bg); }
+.aa-card__img { position: relative; display: block; aspect-ratio: 4 / 3; background: #fff; }
 .aa-card__img img { position: absolute; top: 24px; left: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain; mix-blend-mode: multiply; }
 .aa-card__body { flex: 1; display: flex; flex-direction: column; padding: 24px 24px 24px; border-top: 1px solid var(--aa-line); }
 .aa-card__complex { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--aa-muted); }

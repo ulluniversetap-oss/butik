@@ -231,6 +231,31 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 .aa-rules__list span { font-size: 16px; line-height: 1.5; color: var(--aa-muted); }
 .aa-rules .aa-btn { align-self: flex-start; min-width: 200px; }
 
+/* ---------- попап со всем блоком (из плашки) ---------- */
+.aa-modal__card._list { width: min(1240px, 100%); background: var(--color-gray-600, #f2f3f7); }
+.aa-pop { padding: 56px 48px 48px; }
+.aa-pop__head { margin-bottom: 36px; padding-right: 40px; }
+.aa-pop__title {
+  margin: 0 0 14px; font-family: var(--main-font, "Giorgio", sans-serif); font-weight: 400;
+  font-size: 56px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: var(--aa-ink);
+}
+.aa-pop .aa__lead { font-size: 17px; }
+.aa-pop .aa__list { gap: 20px; }
+.aa-modal__card._list .aa-modal__close { background: #fff; }
+.aa-flat__back {
+  align-self: flex-start; margin: -12px 0 16px; padding: 6px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--aa-blue);
+}
+.aa-flat__back:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1100px) { .aa-pop { padding: 44px 28px 32px; } .aa-pop__title { font-size: 44px; } }
+@media (max-width: 767px) {
+  .aa-modal__card._list { border-radius: 20px 20px 0 0; }
+  .aa-pop { padding: 28px 16px 24px; }
+  .aa-pop__head { margin-bottom: 24px; padding-right: 44px; }
+  .aa-pop__title { font-size: 34px; }
+  .aa-pop .aa__lead { font-size: 15px; }
+}
+
 /* ---------- плашка-анонс снизу по центру ---------- */
 .aa-promo {
   position: fixed; left: 50%; bottom: 24px; z-index: 1000;

@@ -24,6 +24,7 @@
     metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
     metrikaHost: 'a-butik.ru',
     title: 'Новогодний антиаукцион',
+    promoMode: 'popup',                   // плашка снизу: 'popup' — блок в попапе, 'scroll' — прокрутка к блоку (?aa_promo=scroll)
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
       {
@@ -127,6 +128,10 @@
   }
 
   /* ---------- блок на странице ---------- */
+  function leadHtml() {
+    return 'Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.';
+  }
+
   function buildSection() {
     var sec = el('section', 'aa');
     sec.id = 'antiauction';
@@ -136,7 +141,7 @@
         '<div class="aa__head">' +
           '<div class="aa__intro">' +
             '<h2 class="aa__title title" id="aa-title">' + esc(AUCTION.title) + '</h2>' +
-            '<p class="aa__lead">Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.</p>' +
+            '<p class="aa__lead">' + leadHtml() + '</p>' +
           '</div>' +
           '<button type="button" class="aa__rules-btn" data-rules><span class="aa__rules-icon" aria-hidden="true">?</span>Как работает антиаукцион</button>' +
         '</div>' +
@@ -150,13 +155,14 @@
 
   function openRules() {
     if (!modal) modal = new Modal();
+    fromList = !!(modal.open_ && step === 'list');
     cur = null; step = 'rules';
     render();
-    modal.show();
+    if (modal.open_) focusFirst(modal.root); else modal.show();
     goal('antiauction_rules');
   }
 
-  function buildCard(f, i) {
+  function buildCard(f, i, inPopup) {
     var a = el('button', 'aa-card');
     a.type = 'button';
     a.setAttribute('aria-label', f.title + ', ' + f.complex + ' — открыть карточку');
@@ -182,19 +188,20 @@
         '<span class="aa-card__cta">Смотреть квартиру</span>' +
       '</span>';
     a.addEventListener('click', function () { openFlat(i); });
-    cards.push({ f: f, root: a });
+    (inPopup ? popCards : cards).push({ f: f, root: a, pop: !!inPopup });
     return a;
   }
 
   var cards = [];
+  var popCards = [];   // карточки внутри попапа-списка
   var lastPrice = {};
 
   function paint() {
     var now = Date.now();
-    cards.forEach(function (c) {
+    cards.concat(popCards).forEach(function (c) {
       var s = state(c.f, now);
       var pr = c.root.querySelector('[data-aa-price]');
-      var key = c.f.macroId;
+      var key = (c.pop ? 'p' : '') + c.f.macroId;
       pr.textContent = rub(s.price);
       c.root.querySelector('[data-aa-off]').textContent = '−' + Math.round((1 - s.price / c.f.oldPrice) * 100) + '%';
       if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
@@ -269,16 +276,48 @@
 
   function openFlat(i) {
     if (!modal) modal = new Modal();
+    fromList = !!(modal.open_ && step === 'list');
     cur = AUCTION.flats[i];
     step = 'card'; locked = null; lead = {};
     render();
-    modal.show();
+    if (modal.open_) focusFirst(modal.root); else modal.show();
     goal('antiauction_open', { flat: cur.macroId });
+  }
+
+  var fromList = false;  // карточка/правила открыты из попапа со списком
+  function openList() {
+    if (!modal) modal = new Modal();
+    cur = null; step = 'list'; fromList = false;
+    render();
+    if (modal.open_) focusFirst(modal.root); else modal.show();
   }
 
   function render() {
     var f = cur, b = modal.body;
-    modal.root.querySelector('.aa-modal__card').classList.toggle('_narrow', step !== 'card');
+    var mc = modal.root.querySelector('.aa-modal__card');
+    mc.classList.toggle('_narrow', step !== 'card' && step !== 'list');
+    mc.classList.toggle('_list', step === 'list');
+    mc.scrollTop = 0;
+    if (step !== 'list') popCards = [];
+    if (step === 'list') {
+      popCards = [];
+      b.innerHTML =
+        '<div class="aa-pop">' +
+          '<div class="aa__head aa-pop__head">' +
+            '<div class="aa__intro">' +
+              '<h3 class="aa-pop__title" id="aa-modal-title">' + esc(AUCTION.title) + '</h3>' +
+              '<p class="aa__lead">' + leadHtml() + '</p>' +
+            '</div>' +
+            '<button type="button" class="aa__rules-btn" data-rules><span class="aa__rules-icon" aria-hidden="true">?</span>Как работает антиаукцион</button>' +
+          '</div>' +
+          '<div class="aa__list"></div>' +
+        '</div>';
+      var pl = b.querySelector('.aa__list');
+      AUCTION.flats.forEach(function (fl, i) { pl.appendChild(buildCard(fl, i, true)); });
+      b.querySelector('[data-rules]').addEventListener('click', openRules);
+      paint();
+      return;
+    }
     if (step === 'rules') {
       b.innerHTML =
         '<div class="aa-form aa-rules">' +
@@ -290,8 +329,10 @@
             '<li><b>Подтверждаете бронь</b><span>Оставляете имя и телефон, проверяете данные и подтверждаете. Менеджер перезвонит и закрепит квартиру за вами.</span></li>' +
           '</ol>' +
           '<p class="aa-form__text">Квартир в аукционе немного: если кто-то забронирует раньше, квартира уйдёт по его цене.</p>' +
-          '<button type="button" class="aa-btn" data-close data-autofocus>Понятно</button>' +
+          '<button type="button" class="aa-btn" ' + (fromList ? 'data-to-list' : 'data-close') + ' data-autofocus>Понятно</button>' +
         '</div>';
+      var ok = b.querySelector('[data-to-list]');
+      if (ok) ok.addEventListener('click', openList);
       return;
     }
     if (step === 'card') {
@@ -305,6 +346,7 @@
             '<div class="aa-flat__img"><img src="' + esc(f.plan) + '" alt="Планировка: ' + esc(f.title) + '"></div>' +
           '</div>' +
           '<div class="aa-flat__side">' +
+            (fromList ? '<button type="button" class="aa-flat__back" data-to-list>← Все квартиры антиаукциона</button>' : '') +
             '<div class="aa-flat__head">' +
               '<div class="aa-card__complex">' + esc(f.complex) + ' · ' + esc(f.queue) + '</div>' +
               '<h3 class="aa-flat__title" id="aa-modal-title">' + esc(f.title) + '</h3>' +
@@ -342,6 +384,8 @@
           img.alt = (floor ? 'Расположение на этаже: ' : 'Планировка: ') + f.title;
         });
       });
+      var back = b.querySelector('[data-to-list]');
+      if (back) back.addEventListener('click', openList);
       b.querySelector('[data-book]').addEventListener('click', function () {
         locked = state(f, Date.now()).price;
         step = 'form'; render(); focusFirst(modal.root);
@@ -470,6 +514,15 @@
 
   /* ---------- плашка-анонс снизу по центру ---------- */
   var PROMO_KEY = 'aa_promo_closed';
+  function promoMode() {
+    var m = null;
+    try {
+      m = new URLSearchParams(location.search).get('aa_promo');
+      if (m === 'popup' || m === 'scroll') sessionStorage.setItem('aa_promo_mode', m);
+      else m = sessionStorage.getItem('aa_promo_mode');
+    } catch (e) {}
+    return m === 'popup' || m === 'scroll' ? m : AUCTION.promoMode;
+  }
   var promo = null;
   function buildPromo(sec) {
     try { if (sessionStorage.getItem(PROMO_KEY)) return; } catch (e) {}
@@ -489,7 +542,8 @@
       '<button type="button" class="aa-promo__close" data-promo-close aria-label="Скрыть анонс">×</button>';
     document.body.appendChild(promo);
     promo.querySelector('[data-promo-go]').addEventListener('click', function () {
-      goal('antiauction_promo_click');
+      goal('antiauction_promo_click', { mode: promoMode() });
+      if (promoMode() === 'popup') { openList(); return; }
       var sm = null;
       try { sm = window.ScrollSmoother && window.ScrollSmoother.get(); } catch (e) {}
       if (sm) sm.scrollTo(sec, true, 'top 40px');

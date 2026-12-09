@@ -203,6 +203,7 @@
       c.root.querySelector('[data-aa-left]').textContent = s.done ? 'Минимальная цена' : 'Снижение через ' + mmss(s.left);
     });
     if (modal && modal.open_) paintModal(now);
+    paintPromo(now);
   }
   function flash(node) {
     node.classList.remove('is-drop');
@@ -467,12 +468,69 @@
     }).then(function (r) { if (!r.ok) throw new Error(r.status); });
   }
 
+  /* ---------- плашка-анонс снизу по центру ---------- */
+  var PROMO_KEY = 'aa_promo_closed';
+  var promo = null;
+  function buildPromo(sec) {
+    try { if (sessionStorage.getItem(PROMO_KEY)) return; } catch (e) {}
+    promo = el('div', 'aa-promo');
+    promo.setAttribute('role', 'complementary');
+    promo.setAttribute('aria-label', 'Анонс: ' + AUCTION.title);
+    promo.innerHTML =
+      '<button type="button" class="aa-promo__main" data-promo-go>' +
+        '<span class="aa-promo__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<span class="aa-promo__text">' +
+          '<b>' + esc(AUCTION.title) + '</b>' +
+          '<span>' + AUCTION.flats.length + ' квартиры дешевеют на ' + rub(AUCTION.stepRub) + ' каждую минуту</span>' +
+        '</span>' +
+        '<span class="aa-promo__price"><small>сейчас от</small><b data-promo-price></b></span>' +
+        '<span class="aa-promo__cta">Смотреть</span>' +
+      '</button>' +
+      '<button type="button" class="aa-promo__close" data-promo-close aria-label="Скрыть анонс">×</button>';
+    document.body.appendChild(promo);
+    promo.querySelector('[data-promo-go]').addEventListener('click', function () {
+      goal('antiauction_promo_click');
+      var sm = null;
+      try { sm = window.ScrollSmoother && window.ScrollSmoother.get(); } catch (e) {}
+      if (sm) sm.scrollTo(sec, true, 'top 40px');
+      else sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    promo.querySelector('[data-promo-close]').addEventListener('click', function () {
+      try { sessionStorage.setItem(PROMO_KEY, '1'); } catch (e) {}
+      promo.classList.remove('is-shown');
+      var p = promo; promo = null;
+      setTimeout(function () { p.remove(); }, 400);
+    });
+    // прячем, пока сам блок или подвал на экране
+    var seen = { sec: false, foot: false }, ready = false;
+    function upd() { if (promo) promo.classList.toggle('is-shown', ready && !seen.sec && !seen.foot); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { seen[e.target === sec ? 'sec' : 'foot'] = e.isIntersecting; });
+        upd();
+      }, { threshold: 0.12 });
+      io.observe(sec);
+      var foot = document.querySelector('.footer, footer');
+      if (foot) io.observe(foot);
+    }
+    setTimeout(function () { ready = true; upd(); }, 2500);
+    paintPromo(Date.now());
+  }
+  function paintPromo(now) {
+    if (!promo) return;
+    var min = Infinity;
+    AUCTION.flats.forEach(function (f) { min = Math.min(min, state(f, now).price); });
+    promo.querySelector('[data-promo-price]').textContent = rub(min);
+  }
+
   /* ---------- запуск ---------- */
   function mount() {
     var list = document.querySelector('[data-project-container]');
     var anchor = list && list.closest('.white-block');
     if (!anchor) return;
-    anchor.parentNode.insertBefore(buildSection(), anchor.nextSibling);
+    var sec = buildSection();
+    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+    buildPromo(sec);
     paint();
     setInterval(paint, 1000);
     try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}

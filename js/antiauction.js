@@ -167,12 +167,19 @@
       '<span class="aa-card__body">' +
         '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
         '<span class="aa-card__name">' + esc(f.title) + '</span>' +
-        '<span class="aa-card__meta">' + area(f.area) + ' · этаж ' + f.floor + ' из ' + f.floors + ' · ' + esc(f.deadline) + '</span>' +
-        '<span class="aa-card__prices">' +
-          '<s class="aa-card__old">' + rub(f.oldPrice) + '</s>' +
-          '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
+        '<span class="aa-card__facts">' +
+          '<span><small>Площадь</small><b>' + area(f.area) + '</b></span>' +
+          '<span><small>Этаж</small><b>' + f.floor + ' из ' + f.floors + '</b></span>' +
+          '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
         '</span>' +
-        '<span class="aa-card__timer"><span class="aa-card__bar"><i data-aa-bar></i></span><span data-aa-left></span></span>' +
+        '<span class="aa-card__pricebox">' +
+          '<span class="aa-card__pricehead">' +
+            '<small>Цена сейчас</small>' +
+            '<span class="aa-card__was"><s>' + rub(f.oldPrice) + '</s><em data-aa-off></em></span>' +
+          '</span>' +
+          '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
+          '<span class="aa-card__timer"><span class="aa-card__bar"><i data-aa-bar></i></span><span data-aa-left></span></span>' +
+        '</span>' +
         '<span class="aa-card__cta">Смотреть квартиру</span>' +
       '</span>';
     a.addEventListener('click', function () { openFlat(i); });
@@ -190,6 +197,7 @@
       var pr = c.root.querySelector('[data-aa-price]');
       var key = c.f.macroId;
       pr.textContent = rub(s.price);
+      c.root.querySelector('[data-aa-off]').textContent = '−' + Math.round((1 - s.price / c.f.oldPrice) * 100) + '%';
       if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
       lastPrice[key] = s.price;
       c.root.querySelector('[data-aa-bar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';

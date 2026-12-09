@@ -87,10 +87,10 @@
 .aa-card__timer, .aa-flat__timer { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--aa-muted); font-variant-numeric: tabular-nums; }
 .aa-card__bar { flex: 1; height: 4px; border-radius: 4px; background: var(--aa-red-soft, #fde8eb); overflow: hidden; }
 .aa-card__bar i { display: block; height: 100%; background: var(--aa-red, #e3243b); transform-origin: left; transition: transform 1s linear; }
-.aa-card__cta {
-  margin-top: auto; padding: 14px 18px; border-radius: 999px; text-align: center;
-  background: var(--aa-blue); color: #fff; font-weight: 600; font-size: 15px;
-  text-transform: uppercase; letter-spacing: .04em;
+.aa-card__cta {  /* по размеру как .button сайта: 49px */
+  display: block; margin-top: auto; padding: 15.5px 18px; border: 1px solid transparent; border-radius: 50px; text-align: center;
+  background: var(--aa-blue); color: #fff; font-weight: 700; font-size: 13px; line-height: 16px;
+  text-transform: uppercase; letter-spacing: .06em;
 }
 
 .is-drop { animation: aa-drop .9s ease; }

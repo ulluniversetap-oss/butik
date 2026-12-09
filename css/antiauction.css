@@ -89,7 +89,7 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
 .aa-modal {
   --aa-red: #e3243b; --aa-red-soft: #fde8eb; --aa-blue: var(--button-color, #0192d5);
   --aa-ink: #23262f; --aa-muted: #6b7080; --aa-line: #e6e8ee; --aa-bg: #f3f5f9;
-  position: fixed; inset: 0; z-index: 10000;
+  position: fixed; inset: 0; z-index: 2147483647;
   display: flex; align-items: center; justify-content: center; padding: 24px;
   visibility: hidden; pointer-events: none;
   color: var(--aa-ink); font-family: var(--second-font, "Inter", sans-serif);

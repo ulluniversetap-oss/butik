@@ -183,6 +183,7 @@
     document.body.appendChild(this.root);
   }
   Modal.prototype.show = function () {
+    document.body.appendChild(this.root); /* поверх виджетов Marquiz и т.п. */
     this.prevFocus = document.activeElement;
     this.open_ = true;
     this.root.classList.add('is-open');

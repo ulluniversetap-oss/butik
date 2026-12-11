@@ -1,7 +1,7 @@
 /*
  * Антиаукцион «А» Бутик — новогоднее предложение.
  * Блок встаёт после списка ЖК. Цена каждой квартиры снижается на STEP ₽ каждую минуту
- * от момента старта до минимальной цены. Клик по карточке открывает карточку квартиры,
+ * от момента старта до минимальной цены, затем круг начинается заново. Клик по карточке открывает карточку квартиры,
  * бронь — в два шага: форма → подтверждение (не «в один клик»).
  *
  * Квартиры и правила аукциона — в AUCTION ниже. Данные квартиры берём из карточки MACRO
@@ -98,15 +98,17 @@
   function area(n) { return n.toLocaleString('ru-RU') + ' м²'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  // цена падает до минимальной, держится на ней один шаг и начинает новый круг со стартовой — бесконечно
   function state(f, now) {
     var t0 = Date.parse(f.startAt);
     var elapsed = Math.max(0, now - t0);
     var steps = Math.floor(elapsed / AUCTION.stepMs);
-    var maxSteps = Math.floor((f.startPrice - f.minPrice) / AUCTION.stepRub);
-    var done = steps >= maxSteps;
-    var price = done ? f.minPrice : f.startPrice - steps * AUCTION.stepRub;
-    var left = done ? 0 : AUCTION.stepMs - (elapsed % AUCTION.stepMs);
-    return { price: price, dropped: f.startPrice - price, left: left, done: done, started: now >= t0 };
+    var maxSteps = Math.max(1, Math.floor((f.startPrice - f.minPrice) / AUCTION.stepRub));
+    var k = steps % (maxSteps + 1);            // шаг внутри текущего круга
+    var last = k === maxSteps;                 // последний шаг круга — минимальная цена
+    var price = last ? f.minPrice : f.startPrice - k * AUCTION.stepRub;
+    var left = AUCTION.stepMs - (elapsed % AUCTION.stepMs);
+    return { price: price, dropped: f.startPrice - price, left: left, last: last, done: false, started: now >= t0 };
   }
   function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
@@ -207,7 +209,7 @@
       if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
       lastPrice[key] = s.price;
       c.root.querySelector('[data-aa-bar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
-      c.root.querySelector('[data-aa-left]').textContent = s.done ? 'Минимальная цена' : 'Снижение через ' + mmss(s.left);
+      c.root.querySelector('[data-aa-left]').textContent = s.last ? 'Минимальная цена · ещё ' + mmss(s.left) : 'Снижение через ' + mmss(s.left);
     });
     if (modal && modal.open_) paintModal(now);
     paintPromo(now);
@@ -324,7 +326,7 @@
           '<div class="aa-form__step">Новогоднее предложение</div>' +
           '<h3 class="aa-form__title" id="aa-modal-title">Как работает антиаукцион</h3>' +
           '<ol class="aa-rules__list">' +
-            '<li><b>Цена падает</b><span>Каждую минуту цена квартиры снижается на ' + rub(AUCTION.stepRub) + ' — до минимальной цены, ниже которой не опускается.</span></li>' +
+            '<li><b>Цена падает</b><span>Каждую минуту цена квартиры снижается на ' + rub(AUCTION.stepRub) + ' — до минимальной цены. Дойдя до неё, аукцион начинается заново со стартовой цены.</span></li>' +
             '<li><b>Вы решаете, когда пора</b><span>Нажимаете «Забронировать по этой цене» — цена фиксируется в эту секунду и дальше для вас не меняется.</span></li>' +
             '<li><b>Подтверждаете бронь</b><span>Оставляете имя и телефон, проверяете данные и подтверждаете. Менеджер перезвонит и закрепит квартиру за вами.</span></li>' +
           '</ol>' +
@@ -481,7 +483,7 @@
     pr.setAttribute('data-v', s.price);
     b.querySelector('[data-aa-moff]').textContent = '−' + Math.round((1 - s.price / cur.oldPrice) * 100) + '%';
     b.querySelector('[data-aa-mbar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
-    b.querySelector('[data-aa-mleft]').textContent = s.done ? 'Минимальная цена' : 'Снижение через ' + mmss(s.left);
+    b.querySelector('[data-aa-mleft]').textContent = s.last ? 'Минимальная цена · ещё ' + mmss(s.left) : 'Снижение через ' + mmss(s.left);
     var dr = b.querySelector('[data-aa-mdropped]');
     dr.innerHTML = s.dropped > 0 ? '<span>С начала аукциона</span><b>−' + rub(s.dropped) + '</b>' : '<span>Аукцион только начался</span>';
   }

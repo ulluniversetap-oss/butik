@@ -577,6 +577,9 @@
     var min = Infinity;
     AUCTION.flats.forEach(function (f) { min = Math.min(min, state(f, now).price); });
     promo.querySelector('[data-promo-price]').textContent = rub(min);
+    var mq = document.querySelector('.marquiz-widget__container_left');
+    var mr = mq && getComputedStyle(mq).display !== 'none' && mq.getBoundingClientRect();
+    promo.classList.toggle('_shift', !!(mr && mr.width > 0 && mr.height > 0 && mr.bottom > innerHeight - 140));
   }
 
   /* ---------- запуск ---------- */

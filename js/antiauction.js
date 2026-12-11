@@ -533,7 +533,7 @@
     promo.setAttribute('aria-label', 'Анонс: ' + AUCTION.title);
     promo.innerHTML =
       '<button type="button" class="aa-promo__main" data-promo-go>' +
-        '<span class="aa-promo__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<span class="aa-promo__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 4v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
         '<span class="aa-promo__text">' +
           '<b>' + esc(AUCTION.title) + '</b>' +
           '<span>' + AUCTION.flats.length + ' квартиры дешевеют на ' + rub(AUCTION.stepRub) + ' каждую минуту</span>' +

@@ -8,7 +8,7 @@
   --aa-muted: #6b7080;
   --aa-line: #e6e8ee;
   --aa-bg: #f3f5f9;
-  background: var(--color-gray-600, #f2f3f7);
+  background: #fff;
   padding: 150px 0;
   color: var(--aa-ink);
   font-family: var(--second-font, "Inter", sans-serif);
@@ -35,8 +35,8 @@
 
 .aa__list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 
-/* Блок встаёт между белым списком ЖК и формой, поэтому чередование фонов ниже него переворачиваем:
-   аукцион — серый, форма — белая, ипотека — серая и т.д. Уберёте блок — уйдёт и это. */
+/* Блок встаёт перед списком ЖК (после серого блока), поэтому он белый, а чередование фонов ниже переворачиваем:
+   аукцион — белый, ЖК — серый, форма — белая и т.д. Уберёте блок — уйдёт и это. */
 .aa ~ .feedback,
 .aa ~ .news { background: #fff; }
 .aa ~ .white-block,
@@ -52,6 +52,8 @@ body:has(.aa) .footer { background: #fff; }
   transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
 }
 .aa-card:hover { box-shadow: 0 18px 40px rgba(20, 30, 60, .10); transform: translateY(-3px); border-color: transparent; }
+.aa__list .aa-card { box-shadow: 0 6px 24px rgba(20, 30, 60, .06); }
+.aa__list .aa-card:hover { box-shadow: 0 18px 40px rgba(20, 30, 60, .12); }
 .aa-card:focus-visible { outline: 3px solid var(--aa-blue); outline-offset: 3px; }
 .aa-card__tag {
   position: absolute; top: 16px; left: 16px; z-index: 1;

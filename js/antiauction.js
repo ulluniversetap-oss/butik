@@ -24,6 +24,7 @@
     metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
     metrikaHost: 'a-butik.ru',
     title: 'Новогодний антиаукцион',
+    promo: false,                         // плашка-анонс снизу по центру (выключена)
     promoMode: 'popup',                   // плашка снизу: 'popup' — блок в попапе, 'scroll' — прокрутка к блоку (?aa_promo=scroll)
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
@@ -588,8 +589,8 @@
     var anchor = list && list.closest('.white-block');
     if (!anchor) return;
     var sec = buildSection();
-    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
-    buildPromo(sec);
+    anchor.parentNode.insertBefore(sec, anchor);
+    if (AUCTION.promo) buildPromo(sec);
     paint();
     setInterval(paint, 1000);
     try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}

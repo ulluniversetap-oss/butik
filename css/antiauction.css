@@ -238,6 +238,7 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 }
 .aa-rules__list b { font-size: 18px; font-weight: 600; }
 .aa-rules__list span { font-size: 16px; line-height: 1.5; color: var(--aa-muted); }
+@media (max-width: 767px) { .aa-br { display: none; } }  /* ручные переносы в правилах — только на десктопе */
 .aa-rules .aa-btn { align-self: flex-start; min-width: 200px; }
 
 /* ---------- попап со всем блоком (из плашки) ---------- */

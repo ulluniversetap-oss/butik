@@ -46,6 +46,7 @@ body:has(.aa) .footer { background: #fff; }
 .aa ~ .white-block .mortgage,
 .aa ~ .services .services__item { background: #fff; }
 .aa ~ .news .news__card { background: var(--color-gray-600, #f2f3f7); }
+body:has(.aa) .footer .soc__item { background: var(--color-gray-600, #f2f3f7); }
 
 /* карточка в блоке */
 .aa-card {

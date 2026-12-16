@@ -52,8 +52,6 @@ body:has(.aa) .footer { background: #fff; }
   transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
 }
 .aa-card:hover { box-shadow: 0 18px 40px rgba(20, 30, 60, .10); transform: translateY(-3px); border-color: transparent; }
-.aa__list .aa-card { box-shadow: 0 6px 24px rgba(20, 30, 60, .06); }
-.aa__list .aa-card:hover { box-shadow: 0 18px 40px rgba(20, 30, 60, .12); }
 .aa-card:focus-visible { outline: 3px solid var(--aa-blue); outline-offset: 3px; }
 .aa-card__tag {
   position: absolute; top: 16px; left: 16px; z-index: 1;
@@ -93,6 +91,15 @@ body:has(.aa) .footer { background: #fff; }
   background: var(--aa-blue); color: #fff; font-weight: 700; font-size: 13px; line-height: 16px;
   text-transform: uppercase; letter-spacing: .06em;
 }
+
+/* карточки в самом блоке (белый фон секции): серые плашки без рамки и тени; в попапе-списке остаются белыми на сером */
+.aa .aa-card { background: var(--color-gray-600, #f2f3f7); border: 0; box-shadow: none; }
+.aa .aa-card:hover { box-shadow: none; }
+.aa .aa-card__img { margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.aa .aa-card__body { border-top: 0; }
+.aa .aa-card__facts > span { border-color: transparent; }
+.aa .aa-card__pricebox { background: #fff; }
+.aa .aa-card__pricebox .aa-card__bar { background: var(--aa-red-soft); }
 
 .is-drop { animation: aa-drop .9s ease; }
 @keyframes aa-drop { 0% { transform: translateY(-6px); opacity: .3; } 40% { transform: translateY(0); opacity: 1; } 60% { color: #ff5a6e; } }

@@ -338,3 +338,22 @@ html.aa-lock .aa-promo { opacity: 0; pointer-events: none; }
   .aa-promo { transition: opacity .2s ease; }
   .aa-promo.is-shown, .aa-promo__icon svg { animation: none; }
 }
+
+/* ---------- бронь: квартира ушла из аукциона ---------- */
+.aa-card__booked { display: none; }
+.is-booked .aa-card__pricehead,
+.is-booked .aa-card__price,
+.is-booked .aa-card__timer,
+.is-booked .aa-flat__dropped,
+.is-booked .aa-flat__note { display: none; }
+.is-booked .aa-card__booked { display: flex; flex-direction: column; gap: 6px; }
+.aa-card__booked b { font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--aa-ink); }
+.aa-card__booked small { font-size: 13px; line-height: 1.45; color: var(--aa-muted); }
+.aa-card.is-booked .aa-card__tag { background: var(--aa-ink); }
+.aa-card.is-booked .aa-card__img img,
+.aa-flat.is-booked .aa-flat__img img { filter: grayscale(1); opacity: .5; }
+.aa-card.is-booked .aa-card__name,
+.aa-card.is-booked .aa-card__facts { opacity: .6; }
+.aa-card.is-booked .aa-card__cta { background: #fff; color: var(--aa-ink); border-color: var(--aa-line); }
+.aa .aa-card.is-booked .aa-card__cta { border-color: transparent; }
+.aa-flat.is-booked .aa-btn { margin-top: 20px; }

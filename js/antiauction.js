@@ -7,9 +7,18 @@
  * Квартиры и правила аукциона — в AUCTION ниже. Данные квартиры берём из карточки MACRO
  * (https://a-butik.ru/#/macrocatalog/unit/<ID>).
  *
- * Заявка уходит на AUCTION.endpoint (POST JSON). Пока endpoint пустой — тестовый режим:
- * заявка не отправляется, её содержимое пишется в консоль браузера.
- * В заявке: квартира, цена в момент брони, имя, телефон, UTM-метки, страница, источник.
+ * Брони общие для всех посетителей:
+ *  - после заявки квартира уходит из аукциона — у всех она «Забронирована»;
+ *  - с одного номера телефона — одна заявка на весь аукцион;
+ *  - если менеджер снимает бронь, круг по квартире начинается заново со стартовой цены.
+ * Сервер — AUCTION.api (контракт ниже). Пока api пустой — тестовая заглушка: брони хранятся
+ * в localStorage и видны только в этом браузере, заявка пишется в консоль.
+ *   GET  {api}/state → { now: ISO, flats: { "<macroId>": { booked: true } | { startAt: ISO } } }
+ *        startAt — начало текущего круга после снятия брони (нет — круг от AUCTION.flats[].startAt).
+ *   POST {api}/book  ← JSON заявки (квартира, имя, телефон, UTM, страница…)
+ *        200 { ok: true } · 409 { error: "flat_booked" } · 409 { error: "phone_used" }
+ *        Цену брони сервер считает сам по своему времени, цене из заявки не доверяет.
+ * Отладка заглушки: ?aa_reset — очистить брони, ?aa_release=<macroId> — снять бронь (круг заново).
  * Отключить блок для проверки: ?aa=off
  */
 (function () {
@@ -20,7 +29,8 @@
   var AUCTION = {
     stepRub: 350,                         // на сколько снижается цена
     stepMs: 60 * 1000,                    // как часто (раз в минуту)
-    endpoint: '',                         // куда отправлять заявку (POST JSON); пусто — тестовый режим
+    api: '',                              // адрес API броней (см. шапку); пусто — тестовая заглушка в браузере
+    pollMs: 20 * 1000,                    // как часто спрашивать у сервера, что забронировано
     metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
     metrikaHost: 'a-butik.ru',
     title: 'Новогодний антиаукцион',
@@ -101,7 +111,7 @@
 
   // цена падает до минимальной, держится на ней один шаг и начинает новый круг со стартовой — бесконечно
   function state(f, now) {
-    var t0 = Date.parse(f.startAt);
+    var t0 = Date.parse(cycleStart(f));
     var elapsed = Math.max(0, now - t0);
     var steps = Math.floor(elapsed / AUCTION.stepMs);
     var maxSteps = Math.max(1, Math.floor((f.startPrice - f.minPrice) / AUCTION.stepRub));
@@ -111,6 +121,43 @@
     var left = AUCTION.stepMs - (elapsed % AUCTION.stepMs);
     return { price: price, dropped: f.startPrice - price, left: left, last: last, done: false, started: now >= t0 };
   }
+  function plural(n, forms) { var a = n % 100, b = n % 10; return forms[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]; }
+
+  /* ---------- брони: общий статус квартир ---------- */
+  var bookings = {};   // macroId → { booked: true } | { startAt: ISO }
+  var skew = 0;        // поправка часов браузера по времени сервера
+  function now() { return Date.now() + skew; }
+  function isBooked(f) { var b = bookings[f.macroId]; return !!(b && b.booked); }
+  function cycleStart(f) { var b = bookings[f.macroId]; return (b && b.startAt) || f.startAt; }
+  function freeFlats() { return AUCTION.flats.filter(function (f) { return !isBooked(f); }); }
+
+  var MOCK_KEY = 'aa_mock_bookings';
+  function mockRead() {
+    try { var m = JSON.parse(localStorage.getItem(MOCK_KEY)); if (m && m.flats && m.phones) return m; } catch (e) {}
+    return { flats: {}, phones: {} };
+  }
+  function mockWrite(m) { try { localStorage.setItem(MOCK_KEY, JSON.stringify(m)); } catch (e) {} }
+  if (!AUCTION.api) {
+    try {
+      var dbg = new URLSearchParams(location.search);
+      if (dbg.has('aa_reset')) localStorage.removeItem(MOCK_KEY);
+      if (dbg.get('aa_release')) { var mr = mockRead(); mr.flats[dbg.get('aa_release')] = { startAt: new Date().toISOString() }; mockWrite(mr); }
+    } catch (e) {}
+  }
+
+  function loadState() {
+    if (!AUCTION.api) { bookings = mockRead().flats; return Promise.resolve(); }
+    var t = Date.now();
+    return fetch(AUCTION.api + '/state', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        bookings = (d && d.flats) || {};
+        var srv = d && Date.parse(d.now);
+        if (srv) skew = srv - (t + Date.now()) / 2;
+      })
+      .catch(function () {});   // сервер не ответил — оставляем прошлый статус
+  }
+
   function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
   /* ---------- UTM: запоминаем на входе, отдаём в заявку ---------- */
@@ -187,6 +234,7 @@
           '</span>' +
           '<span class="aa-card__price" data-aa-price>' + rub(f.startPrice) + '</span>' +
           '<span class="aa-card__timer"><span class="aa-card__bar"><i data-aa-bar></i></span><span data-aa-left></span></span>' +
+          bookedHtml() +
         '</span>' +
         '<span class="aa-card__cta">Смотреть квартиру</span>' +
       '</span>';
@@ -195,14 +243,22 @@
     return a;
   }
 
+  function bookedHtml() {
+    return '<span class="aa-card__booked"><b>Забронировано</b><small>Квартира ушла из аукциона. Если бронь снимут — торги начнутся заново со стартовой цены.</small></span>';
+  }
+
   var cards = [];
   var popCards = [];   // карточки внутри попапа-списка
   var lastPrice = {};
 
   function paint() {
-    var now = Date.now();
+    var t = now();
     cards.concat(popCards).forEach(function (c) {
-      var s = state(c.f, now);
+      var bk = isBooked(c.f);
+      c.root.classList.toggle('is-booked', bk);
+      c.root.querySelector('.aa-card__tag').textContent = bk ? 'Забронировано' : '−' + rub(AUCTION.stepRub) + '/мин';
+      if (bk) return;
+      var s = state(c.f, t);
       var pr = c.root.querySelector('[data-aa-price]');
       var key = (c.pop ? 'p' : '') + c.f.macroId;
       pr.textContent = rub(s.price);
@@ -212,8 +268,8 @@
       c.root.querySelector('[data-aa-bar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
       c.root.querySelector('[data-aa-left]').textContent = s.last ? 'Минимальная цена · ещё ' + mmss(s.left) : 'Снижение через ' + mmss(s.left);
     });
-    if (modal && modal.open_) paintModal(now);
-    paintPromo(now);
+    if (modal && modal.open_) paintModal(t);
+    paintPromo(t);
   }
   function flash(node) {
     node.classList.remove('is-drop');
@@ -283,6 +339,7 @@
     cur = AUCTION.flats[i];
     step = 'card'; locked = null; lead = {};
     render();
+    if (AUCTION.api) loadState().then(paint);   // свежий статус, пока человек смотрит квартиру
     if (modal.open_) focusFirst(modal.root); else modal.show();
     goal('antiauction_open', { flat: cur.macroId });
   }
@@ -372,6 +429,7 @@
               '<div class="aa-card__price aa-flat__price" data-aa-mprice aria-live="polite"></div>' +
               '<div class="aa-card__timer"><span class="aa-card__bar"><i data-aa-mbar></i></span><span data-aa-mleft></span></div>' +
               '<div class="aa-flat__dropped" data-aa-mdropped></div>' +
+              bookedHtml() +
             '</div>' +
             '<p class="aa-flat__note">Цена снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Бронь фиксирует цену на момент нажатия.</p>' +
             '<button type="button" class="aa-btn" data-book data-autofocus>Забронировать по этой цене</button>' +
@@ -390,11 +448,12 @@
       var back = b.querySelector('[data-to-list]');
       if (back) back.addEventListener('click', openList);
       b.querySelector('[data-book]').addEventListener('click', function () {
-        locked = state(f, Date.now()).price;
+        if (isBooked(f)) return;
+        locked = state(f, now()).price;
         step = 'form'; render(); focusFirst(modal.root);
         goal('antiauction_book_click', { flat: f.macroId, price: locked });
       });
-      paintModal(Date.now());
+      paintModal(now());
       return;
     }
 
@@ -403,7 +462,7 @@
         '<form class="aa-form" novalidate>' +
           '<div class="aa-form__step">Шаг 1 из 2 · Бронирование</div>' +
           '<h3 class="aa-form__title" id="aa-modal-title">Фиксируем цену ' + rub(locked) + '</h3>' +
-          '<p class="aa-form__text">' + esc(f.title) + ', ' + area(f.area) + ', ' + esc(f.complex) + '. Цена зафиксирована на момент нажатия — дальше она для вас не изменится.</p>' +
+          '<p class="aa-form__text">' + esc(f.title) + ', ' + area(f.area) + ', ' + esc(f.complex) + '. Цена зафиксирована на момент нажатия — дальше она для вас не изменится. С одного номера телефона можно оставить одну заявку в антиаукционе.</p>' +
           '<label class="aa-field"><span>Имя</span><input name="name" type="text" autocomplete="name" required data-autofocus value="' + esc(lead.name || '') + '"></label>' +
           '<label class="aa-field"><span>Телефон</span><input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" required value="' + esc(lead.tel || '') + '"></label>' +
           '<label class="aa-check"><input type="checkbox" name="agree" required' + (lead.agree ? ' checked' : '') + '><span>Даю согласие на <a href="https://a-butik.ru/local/templates/abutik/assets/documents/soglasie-na-obrabotku-personalnyh-dannyh-2.pdf" target="_blank" rel="noopener">обработку персональных данных</a></span></label>' +
@@ -454,13 +513,38 @@
         var btn = this;
         btn.disabled = true; btn.textContent = 'Отправляем…';
         send(f).then(function () {
-          step = 'done'; render(); focusFirst(modal.root);
+          bookings[f.macroId] = { booked: true };
+          step = 'done'; render(); paint(); focusFirst(modal.root);
           goal('antiauction_booking', { flat: f.macroId, price: locked });
-        }, function () {
+        }, function (code) {
+          if (code === 'flat_booked') {
+            bookings[f.macroId] = { booked: true };
+            step = 'taken'; render(); paint(); focusFirst(modal.root);
+            return;
+          }
+          var err = b.querySelector('.aa-form__err');
+          if (code === 'phone_used') {
+            btn.remove();
+            err.textContent = 'С номера ' + lead.tel + ' уже есть заявка в антиаукционе. На один номер — одна заявка, менеджер свяжется с вами по ней.';
+            return;
+          }
           btn.disabled = false; btn.textContent = 'Подтвердить бронь';
-          b.querySelector('.aa-form__err').textContent = 'Не получилось отправить. Попробуйте ещё раз или позвоните +7 (8442) 52-22-22.';
+          err.textContent = 'Не получилось отправить. Попробуйте ещё раз или позвоните +7 (8442) 52-22-22.';
         });
       });
+      return;
+    }
+
+    if (step === 'taken') {
+      var more = freeFlats().length > 0;
+      b.innerHTML =
+        '<div class="aa-form">' +
+          '<h3 class="aa-form__title" id="aa-modal-title">Квартиру только что забронировали</h3>' +
+          '<p class="aa-form__text">' + esc(f.title) + ' в ' + esc(f.complex) + ' ушла из аукциона. Если бронь снимут, торги по ней начнутся заново со стартовой цены.</p>' +
+          '<button type="button" class="aa-btn" ' + (more ? 'data-to-list' : 'data-close') + ' data-autofocus>' + (more ? 'Другие квартиры аукциона' : 'Понятно') + '</button>' +
+        '</div>';
+      var tl = b.querySelector('[data-to-list]');
+      if (tl) tl.addEventListener('click', openList);
       return;
     }
 
@@ -475,9 +559,17 @@
 
   function paintModal(now) {
     if (step !== 'card') return;
-    var b = modal.body, s = state(cur, now);
+    var b = modal.body, bk = isBooked(cur);
     var pr = b.querySelector('[data-aa-mprice]');
     if (!pr) return;
+    var fl = b.querySelector('.aa-flat'), bb = b.querySelector('[data-book]');
+    if (fl.classList.contains('is-booked') !== bk) {
+      fl.classList.toggle('is-booked', bk);
+      bb.disabled = bk;
+      bb.textContent = bk ? 'Квартира забронирована' : 'Забронировать по этой цене';
+    }
+    if (bk) return;
+    var s = state(cur, now);
     var prev = pr.getAttribute('data-v');
     pr.textContent = rub(s.price);
     if (prev && +prev !== s.price) flash(pr);
@@ -504,15 +596,30 @@
       referrer: document.referrer,
       at: new Date().toISOString()
     };
-    if (!AUCTION.endpoint) {
-      if (window.console) console.info('[Антиаукцион] тестовый режим, заявка не отправлена:', payload);
-      return new Promise(function (r) { setTimeout(r, 500); });
+    if (!AUCTION.api) {
+      // заглушка: те же правила, что на сервере, но в localStorage этого браузера
+      return new Promise(function (ok, fail) {
+        setTimeout(function () {
+          var m = mockRead(), digits = String(lead.tel).replace(/\D/g, '');
+          if (m.flats[f.macroId] && m.flats[f.macroId].booked) return fail('flat_booked');
+          if (m.phones[digits]) return fail('phone_used');
+          m.flats[f.macroId] = { booked: true };
+          m.phones[digits] = f.macroId;
+          mockWrite(m);
+          if (window.console) console.info('[Антиаукцион] тестовый режим, заявка не отправлена:', payload);
+          ok();
+        }, 500);
+      });
     }
-    return fetch(AUCTION.endpoint, {
+    return fetch(AUCTION.api + '/book', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw (d && d.error) || 'http_' + r.status;
+      });
+    });
   }
 
   /* ---------- плашка-анонс снизу по центру ---------- */
@@ -526,7 +633,7 @@
     } catch (e) {}
     return m === 'popup' || m === 'scroll' ? m : AUCTION.promoMode;
   }
-  var promo = null;
+  var promo = null, promoFree = -1, upd = function () {};
   function buildPromo(sec) {
     try { if (sessionStorage.getItem(PROMO_KEY)) return; } catch (e) {}
     promo = el('div', 'aa-promo');
@@ -537,7 +644,7 @@
         '<span class="aa-promo__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 4v13m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
         '<span class="aa-promo__text">' +
           '<b>' + esc(AUCTION.title) + '</b>' +
-          '<span>' + AUCTION.flats.length + ' квартиры дешевеют на ' + rub(AUCTION.stepRub) + ' каждую минуту</span>' +
+          '<span data-promo-count></span>' +
         '</span>' +
         '<span class="aa-promo__price"><small>сейчас от</small><b data-promo-price></b></span>' +
         '<span class="aa-promo__cta">Смотреть</span>' +
@@ -560,7 +667,7 @@
     });
     // прячем, пока сам блок или подвал на экране
     var seen = { sec: false, foot: false }, ready = false;
-    function upd() { if (promo) promo.classList.toggle('is-shown', ready && !seen.sec && !seen.foot); }
+    upd = function () { if (promo) promo.classList.toggle('is-shown', ready && !seen.sec && !seen.foot && freeFlats().length > 0); };
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) { seen[e.target === sec ? 'sec' : 'foot'] = e.isIntersecting; });
@@ -571,13 +678,18 @@
       if (foot) io.observe(foot);
     }
     setTimeout(function () { ready = true; upd(); }, 2500);
-    paintPromo(Date.now());
+    paintPromo(now());
   }
   function paintPromo(now) {
     if (!promo) return;
-    var min = Infinity;
-    AUCTION.flats.forEach(function (f) { min = Math.min(min, state(f, now).price); });
-    promo.querySelector('[data-promo-price]').textContent = rub(min);
+    var free = freeFlats(), min = Infinity;
+    free.forEach(function (f) { min = Math.min(min, state(f, now).price); });
+    if (free.length !== promoFree) {
+      promoFree = free.length;
+      promo.querySelector('[data-promo-count]').textContent = free.length + ' ' + plural(free.length, ['квартира дешевеет', 'квартиры дешевеют', 'квартир дешевеют']) + ' на ' + rub(AUCTION.stepRub) + ' каждую минуту';
+      upd();
+    }
+    if (free.length) promo.querySelector('[data-promo-price]').textContent = rub(min);
     var mq = document.querySelector('.marquiz-widget__container_left');
     var mr = mq && getComputedStyle(mq).display !== 'none' && mq.getBoundingClientRect();
     promo.classList.toggle('_shift', !!(mr && mr.width > 0 && mr.height > 0 && mr.bottom > innerHeight - 140));
@@ -592,7 +704,9 @@
     anchor.parentNode.insertBefore(sec, anchor);
     if (AUCTION.promo) buildPromo(sec);
     paint();
+    loadState().then(paint);
     setInterval(paint, 1000);
+    setInterval(loadState, AUCTION.api ? AUCTION.pollMs : 2000);
     try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}
   }
 

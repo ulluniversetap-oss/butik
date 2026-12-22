@@ -847,7 +847,7 @@
     free.forEach(function (f) { min = Math.min(min, state(f, now).price); });
     if (free.length !== promoFree) {
       promoFree = free.length;
-      promo.querySelector('[data-promo-count]').textContent = free.length + ' ' + plural(free.length, ['квартира дешевеет', 'квартиры дешевеют', 'квартир дешевеют']) + ' на ' + rub(AUCTION.stepRub) + ' каждую минуту';
+      promo.querySelector('[data-promo-count]').textContent = 'Снижение цен на квартиры каждую минуту';
       upd();
     }
     if (free.length) promo.querySelector('[data-promo-price]').textContent = rub(min);

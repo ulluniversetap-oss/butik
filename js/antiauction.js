@@ -14,7 +14,7 @@
  * Сервер — AUCTION.api на a-butik.ru (local/app/ajax/antiauction.php). Цены и брони берутся оттуда,
  * заявка уходит в MACRO с тегом «Антиаукцион», бронь снимает менеджер на
  * https://a-butik.ru/local/app/antiauction/admin.php
- *   GET  {api}?action=state → { now, stepRub, stepMs, flats: { "<macroId>": { booked, startAt, oldPrice, startPrice, minPrice } } }
+ *   GET  {api}?action=state → { now, cycleMs, stepMs, flats: { "<macroId>": { booked, startAt, oldPrice, startPrice, minPrice } } }
  *   POST {api}?action=book  ← JSON заявки (квартира, цена, имя, телефон, UTM, страница)
  *        200 { ok, price } · 409 { error: "flat_booked" | "phone_used" } · 429 { error: "too_many" }
  * Пока apiLive: false — тестовая заглушка: брони в localStorage этого браузера, заявка пишется в консоль.
@@ -28,8 +28,8 @@
   if (/[?&]aa=off\b/.test(location.search)) return;
 
   var AUCTION = {
-    stepRub: 350,                         // на сколько снижается цена
-    stepMs: 60 * 1000,                    // как часто (раз в минуту)
+    cycleMs: 24 * 60 * 60 * 1000,         // за сколько цена доходит от стартовой до минимальной (сутки)
+    stepMs: 60 * 1000,                    // как часто снижается (раз в минуту); шаг в рублях у каждой квартиры свой
     api: 'https://a-butik.ru/local/app/ajax/antiauction.php',   // API броней (см. шапку)
     apiLive: false,                       // false — заглушка в браузере, пока сервер не выложен (?aa_live — включить)
     pollMs: 20 * 1000,                    // как часто спрашивать у сервера, что забронировано
@@ -53,10 +53,10 @@
         material: 'Монолитно-кирпичный',
         deadline: 'Декабрь 2027',
         finish: 'Без отделки',
-        oldPrice: 4278630,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 3909000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 3635000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 4278630,  // цена без скидки (зачёркнутая)
+        startPrice: 4278630,  // старт аукциона — цена без скидки
+        minPrice: 3799000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-7222850.jpg',
         floorPlan: 'images/antiauction/floor-7222850.jpg'
       },
@@ -73,10 +73,10 @@
         material: 'Монолитно-кирпичный',
         deadline: 'Март 2028',
         finish: 'Без отделки',
-        oldPrice: 4546690,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 4199000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 3905000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 4546690,  // цена без скидки (зачёркнутая)
+        startPrice: 4546690,  // старт аукциона — цена без скидки
+        minPrice: 3999000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-7302087.jpg',
         floorPlan: 'images/antiauction/floor-7302087.jpg'
       },
@@ -93,10 +93,10 @@
         material: 'Кирпич',
         deadline: 'Июнь 2027',
         finish: 'Без отделки',
-        oldPrice: 3660000,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 2899000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 2696000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 3660000,  // цена без скидки (зачёркнутая)
+        startPrice: 3660000,  // старт аукциона — цена без скидки
+        minPrice: 2749000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-6584885.jpg',
         floorPlan: 'images/antiauction/floor-6584885.jpg'
       },
@@ -113,10 +113,10 @@
         material: 'Кирпич',
         deadline: 'Декабрь 2027',
         finish: 'Без отделки',
-        oldPrice: 9164960,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 7790216,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 7244000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 9164960,  // цена без скидки (зачёркнутая)
+        startPrice: 9164960,  // старт аукциона — цена без скидки
+        minPrice: 7599000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-7188010.jpg',
         floorPlan: 'images/antiauction/floor-7188010.jpg'
       },
@@ -133,10 +133,10 @@
         material: 'Кирпич',
         deadline: 'Сентябрь 2027',
         finish: 'Без отделки',
-        oldPrice: 3930880,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 3799000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 3533000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 3930880,  // цена без скидки (зачёркнутая)
+        startPrice: 3930880,  // старт аукциона — цена без скидки
+        minPrice: 3699000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-7050821.jpg',
         floorPlan: 'images/antiauction/floor-7050821.jpg'
       },
@@ -153,10 +153,10 @@
         material: 'Монолитно-кирпичный',
         deadline: 'Дом сдан',
         finish: 'Без отделки',
-        oldPrice: 11585200,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 7899000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 7346000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 11585200,  // цена без скидки (зачёркнутая)
+        startPrice: 11585200,  // старт аукциона — цена без скидки
+        minPrice: 7799000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-4004163.jpg',
         floorPlan: 'images/antiauction/floor-4004163.jpg'
       },
@@ -175,10 +175,10 @@
         material: 'Кирпич',
         deadline: 'Дом сдан',
         finish: 'Без отделки',
-        oldPrice: 5661900,                // цена в MACRO без скидок (зачёркнутая)
-        startPrice: 5299000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
-        minPrice: 4928000,                // ТЕСТ: −7% от старта, уточнить
-        startAt: '2026-12-22T12:00:00+03:00',
+        oldPrice: 5661900,  // цена без скидки (зачёркнутая)
+        startPrice: 5661900,  // старт аукциона — цена без скидки
+        minPrice: 5299000,  // конечная цена акции (таблица «Антиаукцион Новый год»)
+        startAt: '2026-12-22T07:00:00+03:00',
         plan: 'images/antiauction/plan-6850250.jpg',
         floorPlan: 'images/antiauction/floor-6850250.jpg'
       }
@@ -196,14 +196,18 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // цена падает до минимальной, держится на ней один шаг и начинает новый круг со стартовой — бесконечно
+  // шагов в круге (1440 минут за сутки) и на сколько квартира дешевеет за шаг
+  function cycleSteps() { return Math.max(2, Math.round(AUCTION.cycleMs / AUCTION.stepMs)); }
+  function stepRub(f) { return Math.round((f.startPrice - f.minPrice) / cycleSteps()); }
+
   function state(f, now) {
     var t0 = Date.parse(cycleStart(f));
     var elapsed = Math.max(0, now - t0);
     var steps = Math.floor(elapsed / AUCTION.stepMs);
-    var maxSteps = Math.max(1, Math.floor((f.startPrice - f.minPrice) / AUCTION.stepRub));
-    var k = steps % (maxSteps + 1);            // шаг внутри текущего круга
-    var last = k === maxSteps;                 // последний шаг круга — минимальная цена
-    var price = last ? f.minPrice : f.startPrice - k * AUCTION.stepRub;
+    var n = cycleSteps();
+    var k = steps % n;                         // шаг внутри текущего круга
+    var last = k === n - 1;                    // последняя минута круга — минимальная цена
+    var price = last ? f.minPrice : Math.round(f.startPrice - k * (f.startPrice - f.minPrice) / n);
     var left = AUCTION.stepMs - (elapsed % AUCTION.stepMs);
     return { price: price, dropped: f.startPrice - price, left: left, last: last, done: false, started: now >= t0 };
   }
@@ -262,7 +266,7 @@
       .then(function (d) {
         var fl = (d && d.flats) || {}, next = {};
         // цены и шаг — с сервера, чтобы виджет и сервер считали одинаково
-        if (d.stepRub) AUCTION.stepRub = d.stepRub;
+        if (d.cycleMs) AUCTION.cycleMs = d.cycleMs;
         if (d.stepMs) AUCTION.stepMs = d.stepMs;
         AUCTION.flats.forEach(function (f) {
           var st = fl[f.macroId];
@@ -298,7 +302,7 @@
 
   /* ---------- блок на странице ---------- */
   function leadHtml() {
-    return 'Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.';
+    return 'Цена на эти квартиры снижается каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.';
   }
 
   // плашка на тестовой странице: куда уходит заявка (на a-butik.ru не показывается)
@@ -345,7 +349,7 @@
     a.type = 'button';
     a.setAttribute('aria-label', f.title + ', ' + f.complex + ' — открыть карточку');
     a.innerHTML =
-      '<span class="aa-card__tag">−' + rub(AUCTION.stepRub) + '/мин</span>' +
+      '<span class="aa-card__tag">−' + rub(stepRub(f)) + '/мин</span>' +
       '<span class="aa-card__img"><img src="' + esc(f.plan) + '" alt="" loading="lazy" decoding="async"></span>' +
       '<span class="aa-card__body">' +
         '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
@@ -393,6 +397,14 @@
     try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}
   }
 
+  // зачёркнутая цена и скидка: пока цена не ниже исходной — не показываем, «−0%» — тоже
+  function showOff(was, off, price, old) {
+    var pct = Math.round((1 - price / old) * 100);
+    was.style.visibility = price < old ? '' : 'hidden';
+    off.textContent = '−' + pct + '%';
+    off.style.display = pct >= 1 ? '' : 'none';
+  }
+
   function paint() {
     var t = now();
     cards.concat(popCards).forEach(function (c) { c.root.hidden = !isVisible(c.f); });
@@ -401,14 +413,14 @@
       if (c.root.hidden) return;
       var bk = isBooked(c.f);
       c.root.classList.toggle('is-booked', bk);
-      c.root.querySelector('.aa-card__tag').textContent = bk ? 'Забронировано' : '−' + rub(AUCTION.stepRub) + '/мин';
+      c.root.querySelector('.aa-card__tag').textContent = bk ? 'Забронировано' : '−' + rub(stepRub(c.f)) + '/мин';
       if (bk) return;
       var s = state(c.f, t);
       var pr = c.root.querySelector('[data-aa-price]');
       var key = (c.pop ? 'p' : '') + c.f.macroId;
       pr.textContent = rub(s.price);
       c.root.querySelector('.aa-card__was s').textContent = rub(c.f.oldPrice);
-      c.root.querySelector('[data-aa-off]').textContent = '−' + Math.round((1 - s.price / c.f.oldPrice) * 100) + '%';
+      showOff(c.root.querySelector('.aa-card__was'), c.root.querySelector('[data-aa-off]'), s.price, c.f.oldPrice);
       if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
       lastPrice[key] = s.price;
       c.root.querySelector('[data-aa-bar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
@@ -532,7 +544,7 @@
           '<div class="aa-form__step">Новогоднее предложение</div>' +
           '<h3 class="aa-form__title" id="aa-modal-title">Как работает антиаукцион</h3>' +
           '<ol class="aa-rules__list">' +
-            '<li><b>Цена падает</b><span>Каждую минуту цена квартиры снижается на ' + rub(AUCTION.stepRub) + ' — <br class="aa-br">до минимальной цены. Дойдя до неё, аукцион <br class="aa-br">начинается заново со стартовой цены.</span></li>' +
+            '<li><b>Цена падает</b><span>Каждую минуту цена квартиры снижается — <br class="aa-br">за сутки до минимальной цены. Дойдя до неё, аукцион <br class="aa-br">начинается заново со стартовой цены.</span></li>' +
             '<li><b>Вы решаете, когда пора</b><span>Нажимаете «Забронировать по этой цене» — цена фиксируется в эту секунду и дальше для вас не меняется.</span></li>' +
             '<li><b>Подтверждаете бронь</b><span>Оставляете имя и телефон, проверяете <br class="aa-br">данные и подтверждаете. Менеджер <br class="aa-br">перезвонит и закрепит квартиру за вами.</span></li>' +
           '</ol>' +
@@ -579,7 +591,7 @@
               '<div class="aa-flat__dropped" data-aa-mdropped></div>' +
               bookedHtml() +
             '</div>' +
-            '<p class="aa-flat__note">Цена снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту. Бронь фиксирует цену на момент нажатия.</p>' +
+            '<p class="aa-flat__note">Цена снижается на ' + rub(stepRub(f)) + ' каждую минуту. Бронь фиксирует цену на момент нажатия.</p>' +
             '<button type="button" class="aa-btn" data-book data-autofocus>Забронировать по этой цене</button>' +
             '<a class="aa-flat__macro" href="' + MACRO_UNIT + f.macroId + '" target="_blank" rel="noopener">Полная карточка в каталоге</a>' +
           '</div>' +
@@ -734,7 +746,7 @@
     pr.textContent = rub(s.price);
     if (prev && +prev !== s.price) flash(pr);
     pr.setAttribute('data-v', s.price);
-    b.querySelector('[data-aa-moff]').textContent = '−' + Math.round((1 - s.price / cur.oldPrice) * 100) + '%';
+    showOff(b.querySelector('[data-aa-moff]').parentNode, b.querySelector('[data-aa-moff]'), s.price, cur.oldPrice);
     b.querySelector('[data-aa-mbar]').style.transform = 'scaleX(' + (s.done ? 0 : s.left / AUCTION.stepMs) + ')';
     b.querySelector('[data-aa-mleft]').textContent = s.last ? 'Минимальная цена · ещё ' + mmss(s.left) : 'Снижение через ' + mmss(s.left);
     var dr = b.querySelector('[data-aa-mdropped]');

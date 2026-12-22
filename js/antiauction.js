@@ -11,13 +11,14 @@
  *  - после заявки квартира уходит из аукциона — у всех она «Забронирована»;
  *  - с одного номера телефона — одна заявка на весь аукцион;
  *  - если менеджер снимает бронь, круг по квартире начинается заново со стартовой цены.
- * Сервер — AUCTION.api (контракт ниже). Пока api пустой — тестовая заглушка: брони хранятся
- * в localStorage и видны только в этом браузере, заявка пишется в консоль.
- *   GET  {api}/state → { now: ISO, flats: { "<macroId>": { booked: true } | { startAt: ISO } } }
- *        startAt — начало текущего круга после снятия брони (нет — круг от AUCTION.flats[].startAt).
- *   POST {api}/book  ← JSON заявки (квартира, имя, телефон, UTM, страница…)
- *        200 { ok: true } · 409 { error: "flat_booked" } · 409 { error: "phone_used" }
- *        Цену брони сервер считает сам по своему времени, цене из заявки не доверяет.
+ * Сервер — AUCTION.api на a-butik.ru (local/app/ajax/antiauction.php). Цены и брони берутся оттуда,
+ * заявка уходит в MACRO с тегом «Антиаукцион», бронь снимает менеджер на
+ * https://a-butik.ru/local/app/antiauction/admin.php
+ *   GET  {api}?action=state → { now, stepRub, stepMs, flats: { "<macroId>": { booked, startAt, oldPrice, startPrice, minPrice } } }
+ *   POST {api}?action=book  ← JSON заявки (квартира, цена, имя, телефон, UTM, страница)
+ *        200 { ok, price } · 409 { error: "flat_booked" | "phone_used" } · 429 { error: "too_many" }
+ * Пока apiLive: false — тестовая заглушка: брони в localStorage этого браузера, заявка пишется в консоль.
+ * ?aa_live — включить сервер на время проверки, ?aa_mock — наоборот, заглушку.
  * Отладка заглушки: ?aa_reset — очистить брони, ?aa_release=<macroId> — снять бронь (круг заново).
  * Отключить блок для проверки: ?aa=off
  */
@@ -29,7 +30,8 @@
   var AUCTION = {
     stepRub: 350,                         // на сколько снижается цена
     stepMs: 60 * 1000,                    // как часто (раз в минуту)
-    api: '',                              // адрес API броней (см. шапку); пусто — тестовая заглушка в браузере
+    api: 'https://a-butik.ru/local/app/ajax/antiauction.php',   // API броней (см. шапку)
+    apiLive: false,                       // false — заглушка в браузере, пока сервер не выложен (?aa_live — включить)
     pollMs: 20 * 1000,                    // как часто спрашивать у сервера, что забронировано
     metrikaId: 98221740,                  // цели Метрики шлём только на боевом домене
     metrikaHost: 'a-butik.ru',
@@ -162,6 +164,8 @@
   };
 
   var MACRO_UNIT = 'https://a-butik.ru/#/macrocatalog/unit/';
+  if ((!AUCTION.apiLive && !/[?&]aa_live\b/.test(location.search)) || /[?&]aa_mock\b/.test(location.search)) AUCTION.api = '';
+  function apiUrl(action) { return AUCTION.api + (AUCTION.api.indexOf('?') < 0 ? '?' : '&') + 'action=' + action; }
 
   /* ---------- утилиты ---------- */
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -209,10 +213,20 @@
   function loadState() {
     if (!AUCTION.api) { bookings = mockRead().flats; return Promise.resolve(); }
     var t = Date.now();
-    return fetch(AUCTION.api + '/state', { cache: 'no-store' })
+    return fetch(apiUrl('state'), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
-        bookings = (d && d.flats) || {};
+        var fl = (d && d.flats) || {}, next = {};
+        // цены и шаг — с сервера, чтобы виджет и сервер считали одинаково
+        if (d.stepRub) AUCTION.stepRub = d.stepRub;
+        if (d.stepMs) AUCTION.stepMs = d.stepMs;
+        AUCTION.flats.forEach(function (f) {
+          var st = fl[f.macroId];
+          if (!st) return;
+          ['oldPrice', 'startPrice', 'minPrice'].forEach(function (k) { if (st[k]) f[k] = st[k]; });
+          next[f.macroId] = st.booked ? { booked: true } : { startAt: st.startAt };
+        });
+        bookings = next;
         var srv = d && Date.parse(d.now);
         if (srv) skew = srv - (t + Date.now()) / 2;
       })
@@ -323,6 +337,7 @@
       var pr = c.root.querySelector('[data-aa-price]');
       var key = (c.pop ? 'p' : '') + c.f.macroId;
       pr.textContent = rub(s.price);
+      c.root.querySelector('.aa-card__was s').textContent = rub(c.f.oldPrice);
       c.root.querySelector('[data-aa-off]').textContent = '−' + Math.round((1 - s.price / c.f.oldPrice) * 100) + '%';
       if (lastPrice[key] != null && lastPrice[key] !== s.price) flash(pr);
       lastPrice[key] = s.price;
@@ -573,7 +588,8 @@
       b.querySelector('[data-confirm]').addEventListener('click', function () {
         var btn = this;
         btn.disabled = true; btn.textContent = 'Отправляем…';
-        send(f).then(function () {
+        send(f).then(function (d) {
+          if (d && d.price) locked = d.price;   // цену брони подтверждает сервер
           bookings[f.macroId] = { booked: true };
           step = 'done'; render(); paint(); focusFirst(modal.root);
           goal('antiauction_booking', { flat: f.macroId, price: locked });
@@ -587,6 +603,16 @@
           if (code === 'phone_used') {
             btn.remove();
             err.textContent = 'С номера ' + lead.tel + ' уже есть заявка в антиаукционе. На один номер — одна заявка, менеджер свяжется с вами по ней.';
+            return;
+          }
+          if (code === 'too_many') {
+            btn.remove();
+            err.textContent = 'С этого устройства уже оставлено несколько заявок. Позвоните нам: +7 (8442) 52-22-22.';
+            return;
+          }
+          if (code === 'bad_phone' || code === 'bad_name') {
+            btn.disabled = false; btn.textContent = 'Подтвердить бронь';
+            err.textContent = code === 'bad_phone' ? 'Проверьте номер телефона — нажмите «Изменить».' : 'Проверьте имя — нажмите «Изменить».';
             return;
           }
           btn.disabled = false; btn.textContent = 'Подтвердить бронь';
@@ -672,13 +698,14 @@
         }, 500);
       });
     }
-    return fetch(AUCTION.api + '/book', {
+    return fetch(apiUrl('book'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (!r.ok) throw (d && d.error) || 'http_' + r.status;
+        return d;
       });
     });
   }

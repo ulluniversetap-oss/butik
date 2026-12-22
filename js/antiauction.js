@@ -257,6 +257,14 @@
     return 'Цена на эти квартиры снижается на ' + rub(AUCTION.stepRub) + ' каждую минуту.<br>Чем дольше ждёте — тем дешевле, но квартиру могут забрать раньше.';
   }
 
+  // плашка на тестовой странице: куда уходит заявка (на a-butik.ru не показывается)
+  function testNoteHtml() {
+    if (location.hostname.replace(/^www\./, '') === AUCTION.metrikaHost) return '';
+    return '<div class="aa__test" role="note"><b>Тестовая страница.</b> ' + (AUCTION.api
+      ? 'Заявка уходит в MACRO с тегом «Тест» и пометкой «не обрабатывать». Квартиры на a-butik.ru она не бронирует.'
+      : 'Сервер ещё не подключён: заявки никуда не уходят, брони видны только в этом браузере.') + '</div>';
+  }
+
   function buildSection() {
     var sec = el('section', 'aa');
     sec.id = 'antiauction';
@@ -270,6 +278,7 @@
           '</div>' +
           '<button type="button" class="aa__rules-btn" data-rules><span class="aa__rules-icon" aria-hidden="true">?</span>Как работает антиаукцион</button>' +
         '</div>' +
+        testNoteHtml() +
         '<div class="aa__list"></div>' +
       '</div>';
     var list = sec.querySelector('.aa__list');
@@ -359,6 +368,7 @@
   var step = 'card';     // card → form → confirm → done
   var locked = null;     // цена, зафиксированная в момент нажатия «Забронировать»
   var lead = {};
+  var testSent = false;  // заявка ушла в MACRO как тестовая
 
   function Modal() {
     var self = this;
@@ -590,6 +600,7 @@
         btn.disabled = true; btn.textContent = 'Отправляем…';
         send(f).then(function (d) {
           if (d && d.price) locked = d.price;   // цену брони подтверждает сервер
+          testSent = !!(d && d.test);
           bookings[f.macroId] = { booked: true };
           step = 'done'; render(); paint(); focusFirst(modal.root);
           goal('antiauction_booking', { flat: f.macroId, price: locked });
@@ -638,8 +649,8 @@
     b.innerHTML =
       '<div class="aa-form aa-form_done">' +
         '<div class="aa-done__icon" aria-hidden="true">✓</div>' +
-        '<h3 class="aa-form__title" id="aa-modal-title">Заявка на бронь отправлена</h3>' +
-        '<p class="aa-form__text">' + esc(f.title) + ' в ' + esc(f.complex) + ' — ' + rub(locked) + '. Менеджер позвонит в ближайшее время и подтвердит бронь.</p>' +
+        '<h3 class="aa-form__title" id="aa-modal-title">' + (testSent ? 'Тестовая заявка отправлена в MACRO' : 'Заявка на бронь отправлена') + '</h3>' +
+        '<p class="aa-form__text">' + esc(f.title) + ' в ' + esc(f.complex) + ' — ' + rub(locked) + '. ' + (testSent ? 'Найдите её в MACRO по тегу «Тест». Снять тестовую бронь — на странице броней a-butik.ru.' : 'Менеджер позвонит в ближайшее время и подтвердит бронь.') + '</p>' +
         '<button type="button" class="aa-btn" data-close data-autofocus>Хорошо</button>' +
       '</div>';
   }

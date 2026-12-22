@@ -39,64 +39,124 @@
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
       {
-        macroId: 7188009,
-        title: '1-комнатная квартира №1',
+        macroId: 7222850,                   // кв. 7, горящее предложение
+        title: '1-комнатная квартира №7',
         rooms: '1 комната',
-        complex: 'ЖК «Герои поколений»',
-        queue: 'третья очередь',
-        address: 'ул. им. Расула Гамзатова, 24',
-        area: 34.63,
-        floor: 1, floors: 4,
+        complex: 'ЖК «Северный»',
+        queue: 'IV очередь, 2 этап',
+        address: 'ул. им. Качалова, 44',
+        area: 33.69,
+        floor: 1, floors: 10,
         entrance: 1,
-        material: 'Кирпич',
+        material: 'Монолитно-кирпичный',
         deadline: 'Декабрь 2027',
         finish: 'Без отделки',
-        oldPrice: 5713950,
-        startPrice: 4759000,
-        minPrice: 4200000,
-        startAt: '2026-12-09T12:00:00+03:00',
-        plan: 'images/antiauction/plan-7188009.jpg',
-        floorPlan: 'images/antiauction/floor-7188011.jpg'   // тот же 1 этаж 1 подъезда
+        oldPrice: 4278630,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 3909000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 3635000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7222850.jpg',
+        floorPlan: 'images/antiauction/floor-7222850.jpg'
       },
       {
-        macroId: 7188011,
-        title: '2-комнатная квартира №3',
+        macroId: 7302087,                   // кв. 82, горящее предложение
+        title: '1-комнатная квартира №82',
+        rooms: '1 комната',
+        complex: 'ЖК «Жить хорошо»',
+        queue: '',
+        address: 'ул. Новосибирская, 37',
+        area: 32.71,
+        floor: 2, floors: 10,
+        entrance: 2,
+        material: 'Монолитно-кирпичный',
+        deadline: 'Март 2028',
+        finish: 'Без отделки',
+        oldPrice: 4546690,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 4199000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 3905000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7302087.jpg',
+        floorPlan: 'images/antiauction/floor-7302087.jpg'
+      },
+      {
+        macroId: 6584885,                   // кв. 40, горящее предложение
+        title: 'Студия №40',
+        rooms: 'Студия',
+        complex: 'ЖК «Герои поколений»',
+        queue: 'вторая очередь',
+        address: 'ул. им. Землячки, 80/3',
+        area: 18.3,
+        floor: 3, floors: 3,
+        entrance: 1,
+        material: 'Кирпич',
+        deadline: 'Июнь 2027',
+        finish: 'Без отделки',
+        oldPrice: 3660000,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 2899000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 2696000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-6584885.jpg',
+        floorPlan: 'images/antiauction/floor-6584885.jpg'
+      },
+      {
+        macroId: 7188010,                   // кв. 2, акция «Зимние скидки» −15%
+        title: '2-комнатная квартира №2',
         rooms: '2 комнаты',
         complex: 'ЖК «Герои поколений»',
         queue: 'третья очередь',
         address: 'ул. им. Расула Гамзатова, 24',
-        area: 58.29,
+        area: 54.88,
         floor: 1, floors: 4,
         entrance: 1,
         material: 'Кирпич',
         deadline: 'Декабрь 2027',
         finish: 'Без отделки',
-        oldPrice: 9734430,                // цена без скидок (зачёркнутая)
-        startPrice: 8274266,              // цена на старте аукциона
-        minPrice: 7500000,                // ниже не опускается
-        startAt: '2026-12-09T12:00:00+03:00',
-        plan: 'images/antiauction/plan-7188011.jpg',
-        floorPlan: 'images/antiauction/floor-7188011.jpg'
+        oldPrice: 9164960,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 7790216,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 7244000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7188010.jpg',
+        floorPlan: 'images/antiauction/floor-7188010.jpg'
       },
       {
-        macroId: 7188057,
-        title: '3-комнатная квартира №49',
-        rooms: '3 комнаты',
-        complex: 'ЖК «Герои поколений»',
-        queue: 'третья очередь',
-        address: 'ул. им. Расула Гамзатова, 24',
-        area: 88.77,
-        floor: 4, floors: 4,
+        macroId: 7050821,                   // кв. 2, горящее предложение
+        title: '1-комнатная квартира №2',
+        rooms: '1 комната',
+        complex: 'ЖК Новый',
+        queue: '',
+        address: 'ул. Тракторостроителей, 31/2',
+        area: 30.71,
+        floor: 1, floors: 8,
         entrance: 1,
         material: 'Кирпич',
-        deadline: 'Декабрь 2027',
+        deadline: 'Сентябрь 2027',
         finish: 'Без отделки',
-        oldPrice: 14647050,
-        startPrice: 12449993,
-        minPrice: 11500000,
-        startAt: '2026-12-09T12:00:00+03:00',
-        plan: 'images/antiauction/plan-7188057.jpg',
-        floorPlan: 'images/antiauction/floor-7188057.jpg'
+        oldPrice: 3930880,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 3799000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 3533000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-7050821.jpg',
+        floorPlan: 'images/antiauction/floor-7050821.jpg'
+      },
+      {
+        macroId: 4004163,                   // кв. 8, горящее предложение
+        title: '2-комнатная квартира №8',
+        rooms: '2 комнаты',
+        complex: 'ЖК «Берег Волги»',
+        queue: '',
+        address: 'ул. им. Степана Разина, 25/1',
+        area: 52.66,
+        floor: 2, floors: 17,
+        entrance: 1,
+        material: 'Монолитно-кирпичный',
+        deadline: 'Дом сдан',
+        finish: 'Без отделки',
+        oldPrice: 11585200,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 7899000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 7346000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-4004163.jpg',
+        floorPlan: 'images/antiauction/floor-4004163.jpg'
       }
     ]
   };
@@ -121,6 +181,7 @@
     var left = AUCTION.stepMs - (elapsed % AUCTION.stepMs);
     return { price: price, dropped: f.startPrice - price, left: left, last: last, done: false, started: now >= t0 };
   }
+  function deadlineFact(f) { return /сдан/i.test(f.deadline) ? '<span><b>' + esc(f.deadline) + '</b></span>' : '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>'; }
   function plural(n, forms) { var a = n % 100, b = n % 10; return forms[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]; }
 
   /* ---------- брони: общий статус квартир ---------- */
@@ -225,7 +286,7 @@
         '<span class="aa-card__facts">' +
           '<span><b>' + area(f.area) + '</b></span>' +
           '<span><b>' + f.floor + '</b><small>этаж из ' + f.floors + '</small></span>' +
-          '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
+          deadlineFact(f) +
         '</span>' +
         '<span class="aa-card__pricebox">' +
           '<span class="aa-card__pricehead">' +
@@ -408,7 +469,7 @@
           '<div class="aa-flat__side">' +
             (fromList ? '<button type="button" class="aa-flat__back" data-to-list>← Все квартиры антиаукциона</button>' : '') +
             '<div class="aa-flat__head">' +
-              '<div class="aa-card__complex">' + esc(f.complex) + ' · ' + esc(f.queue) + '</div>' +
+              '<div class="aa-card__complex">' + esc(f.complex) + (f.queue ? ' · ' + esc(f.queue) : '') + '</div>' +
               '<h3 class="aa-flat__title" id="aa-modal-title">' + esc(f.title) + '</h3>' +
               '<div class="aa-flat__addr">' + esc(f.address) + '</div>' +
             '</div>' +
@@ -417,7 +478,7 @@
               '<span><b>' + esc(f.rooms) + '</b></span>' +
               '<span><b>' + f.floor + '</b><small>этаж из ' + f.floors + '</small></span>' +
               '<span><small>Подъезд</small><b>' + f.entrance + '</b></span>' +
-              '<span><small>Сдача</small><b>' + esc(f.deadline) + '</b></span>' +
+              deadlineFact(f) +
               '<span><small>Дом</small><b>' + esc(f.material) + '</b></span>' +
               '<span><b>' + esc(f.finish) + '</b></span>' +
             '</div>' +

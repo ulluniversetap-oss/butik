@@ -159,6 +159,28 @@
         startAt: '2026-12-22T12:00:00+03:00',
         plan: 'images/antiauction/plan-4004163.jpg',
         floorPlan: 'images/antiauction/floor-4004163.jpg'
+      },
+      {
+        // ЗАПАСНАЯ: появляется, когда забронирована любая из квартир выше, и с этого момента дешевеет со стартовой цены
+        macroId: 6850250,                   // кв. 8, горящее предложение
+        reserve: true,
+        title: '1-комнатная квартира №8',
+        rooms: '1 комната',
+        complex: 'ЖК «Сердце города»',
+        queue: '',
+        address: 'ул. им. Дымченко, 9',
+        area: 34.95,
+        floor: 1, floors: 6,
+        entrance: 1,
+        material: 'Кирпич',
+        deadline: 'Дом сдан',
+        finish: 'Без отделки',
+        oldPrice: 5661900,                // цена в MACRO без скидок (зачёркнутая)
+        startPrice: 5299000,              // ТЕСТ: старт = текущая цена в MACRO со скидкой
+        minPrice: 4928000,                // ТЕСТ: −7% от старта, уточнить
+        startAt: '2026-12-22T12:00:00+03:00',
+        plan: 'images/antiauction/plan-6850250.jpg',
+        floorPlan: 'images/antiauction/floor-6850250.jpg'
       }
     ]
   };
@@ -194,7 +216,9 @@
   function now() { return Date.now() + skew; }
   function isBooked(f) { var b = bookings[f.macroId]; return !!(b && b.booked); }
   function cycleStart(f) { var b = bookings[f.macroId]; return (b && b.startAt) || f.startAt; }
-  function freeFlats() { return AUCTION.flats.filter(function (f) { return !isBooked(f); }); }
+  // запасная квартира видна, только пока забронирована хоть одна основная (или забронирована она сама)
+  function isVisible(f) { var b = bookings[f.macroId]; return !f.reserve || !!(b && (b.visible || b.booked)); }
+  function freeFlats() { return AUCTION.flats.filter(function (f) { return isVisible(f) && !isBooked(f); }); }
 
   var MOCK_KEY = 'aa_mock_bookings';
   function mockRead() {
@@ -210,8 +234,28 @@
     } catch (e) {}
   }
 
+  // заглушка: то же, что отдаёт сервер, но из localStorage этого браузера
+  function mockState() {
+    var m = mockRead(), out = {}, first = null;
+    AUCTION.flats.forEach(function (f) {
+      var b = m.flats[f.macroId] || {};
+      out[f.macroId] = { booked: !!b.booked, startAt: b.startAt || null };
+      if (!f.reserve && b.booked) {
+        var at = Date.parse(b.at) || Date.now();
+        if (first === null || at < first) first = at;
+      }
+    });
+    AUCTION.flats.forEach(function (f) {
+      if (!f.reserve) return;
+      var o = out[f.macroId];
+      o.visible = o.booked || first !== null;
+      if (first !== null) o.startAt = new Date(Math.max(Date.parse(f.startAt), Date.parse(o.startAt) || 0, first)).toISOString();
+    });
+    return out;
+  }
+
   function loadState() {
-    if (!AUCTION.api) { bookings = mockRead().flats; return Promise.resolve(); }
+    if (!AUCTION.api) { bookings = mockState(); return Promise.resolve(); }
     var t = Date.now();
     return fetch(apiUrl('state'), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -224,7 +268,7 @@
           var st = fl[f.macroId];
           if (!st) return;
           ['oldPrice', 'startPrice', 'minPrice'].forEach(function (k) { if (st[k]) f[k] = st[k]; });
-          next[f.macroId] = st.booked ? { booked: true } : { startAt: st.startAt };
+          next[f.macroId] = { booked: !!st.booked, startAt: st.startAt, visible: st.visible !== false };
         });
         bookings = next;
         var srv = d && Date.parse(d.now);
@@ -335,9 +379,26 @@
   var popCards = [];   // карточки внутри попапа-списка
   var lastPrice = {};
 
+  // порядок карточек: свободные (основные, потом запасная), забронированные — в конце
+  var orderSig = '';
+  function reorder() {
+    var sig = AUCTION.flats.map(function (f) { return (isVisible(f) ? 1 : 0) + '' + (isBooked(f) ? 1 : 0); }).join('');
+    if (sig === orderSig) return;
+    orderSig = sig;
+    [cards, popCards].forEach(function (list) {
+      list.slice().sort(function (a, b) {
+        return (isBooked(a.f) - isBooked(b.f)) || (AUCTION.flats.indexOf(a.f) - AUCTION.flats.indexOf(b.f));
+      }).forEach(function (c) { c.root.parentNode.appendChild(c.root); });
+    });
+    try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}
+  }
+
   function paint() {
     var t = now();
+    cards.concat(popCards).forEach(function (c) { c.root.hidden = !isVisible(c.f); });
+    reorder();
     cards.concat(popCards).forEach(function (c) {
+      if (c.root.hidden) return;
       var bk = isBooked(c.f);
       c.root.classList.toggle('is-booked', bk);
       c.root.querySelector('.aa-card__tag').textContent = bk ? 'Забронировано' : '−' + rub(AUCTION.stepRub) + '/мин';
@@ -460,6 +521,7 @@
         '</div>';
       var pl = b.querySelector('.aa__list');
       AUCTION.flats.forEach(function (fl, i) { pl.appendChild(buildCard(fl, i, true)); });
+      orderSig = '';   // новые карточки попапа — расставить по порядку
       b.querySelector('[data-rules]').addEventListener('click', openRules);
       paint();
       return;
@@ -701,7 +763,7 @@
           var m = mockRead(), digits = String(lead.tel).replace(/\D/g, '');
           if (m.flats[f.macroId] && m.flats[f.macroId].booked) return fail('flat_booked');
           if (m.phones[digits]) return fail('phone_used');
-          m.flats[f.macroId] = { booked: true };
+          m.flats[f.macroId] = { booked: true, at: new Date().toISOString() };
           m.phones[digits] = f.macroId;
           mockWrite(m);
           if (window.console) console.info('[Антиаукцион] тестовый режим, заявка не отправлена:', payload);

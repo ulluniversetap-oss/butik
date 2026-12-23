@@ -727,8 +727,9 @@
     b.innerHTML =
       '<div class="aa-form aa-form_done">' +
         '<div class="aa-done__icon" aria-hidden="true">✓</div>' +
-        '<h3 class="aa-form__title" id="aa-modal-title">' + (testSent ? 'Тестовая заявка отправлена в MACRO' : 'Заявка на бронь отправлена') + '</h3>' +
-        '<p class="aa-form__text">' + esc(f.title) + ' в ' + esc(f.complex) + ' — ' + rub(locked) + '. ' + (testSent ? 'Найдите её в MACRO по тегу «Тест». Снять тестовую бронь — на странице броней a-butik.ru.' : 'Менеджер позвонит в ближайшее время и подтвердит бронь.') + '</p>' +
+        '<h3 class="aa-form__title" id="aa-modal-title">Ваша персональная стоимость зафиксирована</h3>' +
+        '<p class="aa-form__text">В ближайшее время с вами свяжется менеджер для подтверждения бронирования.</p>' +
+        (testSent ? '<p class="aa__test">Тестовая заявка: в MACRO — с тегом «Тест», снять бронь — на странице броней a-butik.ru.</p>' : '') +
         '<button type="button" class="aa-btn" data-close data-autofocus>Хорошо</button>' +
       '</div>';
   }

@@ -37,6 +37,9 @@
     metrikaHost: 'a-butik.ru',
     title: 'Новогодний антиаукцион',
     promo: true,                          // плашка-анонс снизу по центру
+    // блок с карточками на странице (перед списком ЖК). На a-butik.ru — только плашка-виджет, список открывается в попапе;
+    // на тестовой странице блок есть. ?aa_section=1 / ?aa_section=0 — включить/выключить для проверки
+    section: !/(^|\.)a-butik\.ru$/.test(location.hostname),
     promoMode: 'popup',                   // плашка снизу: 'popup' — блок в попапе, 'scroll' — прокрутка к блоку (?aa_promo=scroll)
     subtitle: 'Новогоднее предложение: цена падает каждую минуту',
     flats: [
@@ -186,6 +189,17 @@
   };
 
   var MACRO_UNIT = 'https://a-butik.ru/#/macrocatalog/unit/';
+  var sectionParam = (location.search.match(/[?&]aa_section=([01])\b/) || [])[1];
+  if (sectionParam) AUCTION.section = sectionParam === '1';
+
+  // картинки лежат в images/antiauction/ рядом с папкой js/ этого скрипта; на a-butik.ru Битрикс склеивает скрипты
+  // в /bitrix/cache/, поэтому там путь к шаблону задан явно
+  var ASSETS = (function () {
+    var tag = document.querySelector('script[src*="antiauction.js"]');
+    var m = tag && tag.src.match(/^(.*\/)js\/antiauction\.js/);
+    return m ? m[1] : '/local/templates/abutik/assets/';
+  })();
+  function asset(p) { return /^(https?:)?\/\//.test(p) || p.charAt(0) === '/' ? p : ASSETS + p; }
   if ((!AUCTION.apiLive && !/[?&]aa_live\b/.test(location.search)) || /[?&]aa_mock\b/.test(location.search)) AUCTION.api = '';
   function apiUrl(action) { return AUCTION.api + (AUCTION.api.indexOf('?') < 0 ? '?' : '&') + 'action=' + action; }
 
@@ -350,7 +364,7 @@
     a.setAttribute('aria-label', f.title + ', ' + f.complex + ' — открыть карточку');
     a.innerHTML =
       '<span class="aa-card__tag">−' + rub(stepRub(f)) + '/мин</span>' +
-      '<span class="aa-card__img"><img src="' + esc(f.plan) + '" alt="" loading="lazy" decoding="async"></span>' +
+      '<span class="aa-card__img"><img src="' + esc(asset(f.plan)) + '" alt="" loading="lazy" decoding="async"></span>' +
       '<span class="aa-card__body">' +
         '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
         '<span class="aa-card__name">' + esc(f.title) + '</span>' +
@@ -567,7 +581,7 @@
               '<button type="button" role="tab" aria-selected="true" data-view="plan">Планировка</button>' +
               '<button type="button" role="tab" aria-selected="false" data-view="floor">На этаже</button>' +
             '</div>' +
-            '<div class="aa-flat__img"><img src="' + esc(f.plan) + '" alt="Планировка: ' + esc(f.title) + '"></div>' +
+            '<div class="aa-flat__img"><img src="' + esc(asset(f.plan)) + '" alt="Планировка: ' + esc(f.title) + '"></div>' +
           '</div>' +
           '<div class="aa-flat__side">' +
             (fromList ? '<button type="button" class="aa-flat__back" data-to-list>← Все квартиры антиаукциона</button>' : '') +
@@ -605,7 +619,7 @@
           b.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
           var img = b.querySelector('.aa-flat__img img');
           var floor = t.getAttribute('data-view') === 'floor';
-          img.src = floor ? f.floorPlan : f.plan;
+          img.src = asset(floor ? f.floorPlan : f.plan);
           img.alt = (floor ? 'Расположение на этаже: ' : 'Планировка: ') + f.title;
         });
       });
@@ -831,7 +845,7 @@
     document.body.appendChild(promo);
     promo.querySelector('[data-promo-go]').addEventListener('click', function () {
       goal('antiauction_promo_click', { mode: promoMode() });
-      if (promoMode() === 'popup') { openList(); return; }
+      if (promoMode() === 'popup' || !sec) { openList(); return; }
       var sm = null;
       try { sm = window.ScrollSmoother && window.ScrollSmoother.get(); } catch (e) {}
       if (sm) sm.scrollTo(sec, true, 'top 40px');
@@ -851,7 +865,7 @@
         es.forEach(function (e) { seen[e.target === sec ? 'sec' : 'foot'] = e.isIntersecting; });
         upd();
       }, { threshold: 0.12 });
-      io.observe(sec);
+      if (sec) io.observe(sec);
       var foot = document.querySelector('.footer, footer');
       if (foot) io.observe(foot);
     }
@@ -875,11 +889,14 @@
 
   /* ---------- запуск ---------- */
   function mount() {
-    var list = document.querySelector('[data-project-container]');
-    var anchor = list && list.closest('.white-block');
-    if (!anchor) return;
-    var sec = buildSection();
-    anchor.parentNode.insertBefore(sec, anchor);
+    var sec = null;
+    if (AUCTION.section) {
+      var list = document.querySelector('[data-project-container]');
+      var anchor = list && list.closest('.white-block');
+      if (!anchor) return;
+      sec = buildSection();
+      anchor.parentNode.insertBefore(sec, anchor);
+    } else if (!AUCTION.promo) return;
     if (AUCTION.promo) buildPromo(sec);
     paint();
     loadState().then(paint);

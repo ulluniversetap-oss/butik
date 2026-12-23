@@ -397,12 +397,16 @@
     try { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); } catch (e) {}
   }
 
-  // зачёркнутая цена и скидка: пока цена не ниже исходной — не показываем, «−0%» — тоже
+  // зачёркнутая цена и плашка снижения — видны всегда:
+  //   первая минута круга (цена = исходной, в т.ч. сразу после снятия брони) — «старт», без зачёркнутой;
+  //   снижение меньше 1% — в рублях («−1 332 ₽»), дальше — в процентах («−6%»)
   function showOff(was, off, price, old) {
-    var pct = Math.round((1 - price / old) * 100);
-    was.style.visibility = price < old ? '' : 'hidden';
-    off.textContent = '−' + pct + '%';
-    off.style.display = pct >= 1 ? '' : 'none';
+    var drop = old - price;
+    var pct = drop / old * 100;
+    was.style.visibility = '';
+    was.querySelector('s').style.display = drop > 0 ? '' : 'none';
+    off.style.display = '';
+    off.textContent = drop <= 0 ? 'старт' : pct >= 1 ? '−' + Math.round(pct) + '%' : '−' + rub(drop);
   }
 
   function paint() {

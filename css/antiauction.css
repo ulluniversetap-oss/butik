@@ -77,9 +77,15 @@ body:has(.aa) .footer .soc__item { background: var(--color-gray-600, #f2f3f7); }
   font-size: 14px; line-height: 1.2; white-space: nowrap;
 }
 .aa-card__facts small { font-size: 13px; color: var(--aa-muted); }
+/* в карточке факты всегда в два ряда: площадь и этаж, ниже — сдача; блок цены прижат к низу,
+   чтобы в соседних карточках цена и кнопка стояли на одной линии */
+.aa-card .aa-card__facts { row-gap: 0; margin-top: 8px; }
+.aa-card .aa-card__facts > span { margin-top: 8px; }
+.aa-card .aa-card__facts::before { content: ''; order: 1; flex-basis: 100%; height: 0; }
+.aa-card .aa-card__facts > span:nth-child(n+3) { order: 2; }
 .aa-card__facts b { font-weight: 600; }
 
-.aa-card__pricebox { display: flex; flex-direction: column; padding: 16px 18px; margin-bottom: 20px; border-radius: 14px; background: var(--aa-bg); }
+.aa-card__pricebox { display: flex; flex-direction: column; padding: 16px 18px; margin-top: auto; margin-bottom: 20px; border-radius: 14px; background: var(--aa-bg); }
 .aa-card__pricehead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .aa-card__pricehead small { font-size: 13px; color: var(--aa-muted); }
 .aa-card__was { display: inline-flex; align-items: center; gap: 8px; }
@@ -92,7 +98,7 @@ body:has(.aa) .footer .soc__item { background: var(--color-gray-600, #f2f3f7); }
 .aa-card__bar { flex: 1; height: 4px; border-radius: 4px; background: var(--aa-red-soft, #fde8eb); overflow: hidden; }
 .aa-card__bar i { display: block; height: 100%; background: var(--aa-red, #e3243b); transform-origin: left; transition: transform 1s linear; }
 .aa-card__cta {  /* по размеру как .button сайта: 49px */
-  display: block; margin-top: auto; padding: 15.5px 18px; border: 1px solid transparent; border-radius: 50px; text-align: center;
+  display: block; margin-top: 0; padding: 15.5px 18px; border: 1px solid transparent; border-radius: 50px; text-align: center;
   background: var(--aa-blue); color: #fff; font-weight: 700; font-size: 13px; line-height: 16px;
   text-transform: uppercase; letter-spacing: .06em;
 }

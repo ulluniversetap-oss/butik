@@ -370,3 +370,10 @@ html.aa-lock .aa-promo { opacity: 0; pointer-events: none; }
 
 /* запасная квартира, пока не нужна */
 .aa-card[hidden] { display: none; }
+
+/* Карточка: сначала фото ЖК, при наведении (или фокусе с клавиатуры) поверх проявляется планировка */
+.aa-card__img .aa-card__photo { top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+.aa-card__plan { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .3s ease; }
+.aa-card:focus-visible .aa-card__plan { opacity: 1; }
+@media (hover: hover) { .aa-card:hover .aa-card__plan { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aa-card__plan { transition: none; } }

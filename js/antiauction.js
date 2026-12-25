@@ -48,6 +48,7 @@
         title: '1-комнатная квартира №7',
         rooms: '1 комната',
         complex: 'ЖК «Северный»',
+        photo: 'images/antiauction/zhk-severnyi.jpg',  // фото ЖК, как в карточке на главной; планировка — при наведении
         queue: 'IV очередь, 2 этап',
         address: 'ул. им. Качалова, 44',
         area: 33.69,
@@ -68,6 +69,7 @@
         title: '1-комнатная квартира №82',
         rooms: '1 комната',
         complex: 'ЖК «Жить хорошо»',
+        photo: 'images/antiauction/zhk-zhit.jpg',
         queue: '',
         address: 'ул. Новосибирская, 37',
         area: 32.71,
@@ -88,6 +90,7 @@
         title: 'Студия №40',
         rooms: 'Студия',
         complex: 'ЖК «Герои поколений»',
+        photo: 'images/antiauction/zhk-geroi.jpg',
         queue: 'вторая очередь',
         address: 'ул. им. Землячки, 80/3',
         area: 18.3,
@@ -108,6 +111,7 @@
         title: '2-комнатная квартира №2',
         rooms: '2 комнаты',
         complex: 'ЖК «Герои поколений»',
+        photo: 'images/antiauction/zhk-geroi.jpg',
         queue: 'третья очередь',
         address: 'ул. им. Расула Гамзатова, 24',
         area: 54.88,
@@ -128,6 +132,7 @@
         title: '1-комнатная квартира №2',
         rooms: '1 комната',
         complex: 'ЖК Новый',
+        photo: 'images/antiauction/zhk-novyi.jpg',
         queue: '',
         address: 'ул. Тракторостроителей, 31/2',
         area: 30.71,
@@ -148,6 +153,7 @@
         title: '2-комнатная квартира №8',
         rooms: '2 комнаты',
         complex: 'ЖК «Берег Волги»',
+        photo: 'images/antiauction/zhk-bereg.jpg',
         queue: '',
         address: 'ул. им. Степана Разина, 25/1',
         area: 52.66,
@@ -170,6 +176,7 @@
         title: '1-комнатная квартира №8',
         rooms: '1 комната',
         complex: 'ЖК «Сердце города»',
+        photo: 'images/antiauction/zhk-serdce.jpg',
         queue: '',
         address: 'ул. им. Дымченко, 9',
         area: 34.95,
@@ -364,7 +371,10 @@
     a.setAttribute('aria-label', f.title + ', ' + f.complex + ' — открыть карточку');
     a.innerHTML =
       '<span class="aa-card__tag">−' + rub(stepRub(f)) + '/мин</span>' +
-      '<span class="aa-card__img"><img src="' + esc(asset(f.plan)) + '" alt="" loading="lazy" decoding="async"></span>' +
+      (f.photo
+        ? '<span class="aa-card__img has-photo"><img class="aa-card__photo" src="' + esc(asset(f.photo)) + '" alt="" loading="lazy" decoding="async">' +
+            '<span class="aa-card__plan"><img src="' + esc(asset(f.plan)) + '" alt="" loading="lazy" decoding="async"></span></span>'
+        : '<span class="aa-card__img"><img src="' + esc(asset(f.plan)) + '" alt="" loading="lazy" decoding="async"></span>') +
       '<span class="aa-card__body">' +
         '<span class="aa-card__complex">' + esc(f.complex) + '</span>' +
         '<span class="aa-card__name">' + esc(f.title) + '</span>' +

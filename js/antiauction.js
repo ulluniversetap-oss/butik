@@ -464,48 +464,22 @@
   }
 
   /* ---------- новогодняя мелодия (Jingle Bells, без слов) ----------
-     Синтезируется в браузере (Web Audio), файлов не нужно. Играет, пока открыто окно антиаукциона;
-     кнопка 🔔 в углу выключает/включает звук, выбор запоминается. ?aa_music=0 — отключить совсем. */
+     Запись: Kevin MacLeod (incompetech.com), лицензия CC BY 3.0 — автор указан в окне. Играет, пока открыто окно
+     антиаукциона; кнопка 🔔 в углу выключает/включает звук, выбор запоминается. ?aa_music=0 — отключить совсем. */
   var Music = (function () {
-    var BPM = 168, ctx = null, master = null, timer = null, playing = false;
-    var KEY = 'aa_music_off';
-    var N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0 };
-    var TUNE = [['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', 0.5], ['E4', 4],
-      ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', 0.5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', 0.5], ['E4', 0.5], ['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['D4', 2], ['G4', 2]];
+    var KEY = 'aa_music_off', audio = null;
     var enabled = !/[?&]aa_music=0\b/.test(location.search);
     function isOff() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     function setOff(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
-    function note(freq, t, dur) {
-      [[1, 0.9, 'triangle'], [2, 0.25, 'sine']].forEach(function (h) {
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = h[2]; o.frequency.value = freq * h[0];
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(h[1], t + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
-        o.connect(g); g.connect(master); o.start(t); o.stop(t + dur);
-      });
-    }
-    function pass() {
-      if (!playing) return;
-      var beat = 60 / BPM, t = ctx.currentTime + 0.05;
-      TUNE.forEach(function (n) { note(N[n[0]], t, n[1] * beat); t += n[1] * beat; });
-      timer = setTimeout(pass, (t - ctx.currentTime + 1.5) * 1000);   // пауза и снова
-    }
     return {
-      supported: function () { return enabled && !!(window.AudioContext || window.webkitAudioContext); },
+      supported: function () { return enabled && !!window.Audio; },
       isOff: isOff,
       start: function () {
-        if (!this.supported() || isOff() || playing) return;
-        try {
-          if (!ctx) {
-            ctx = new (window.AudioContext || window.webkitAudioContext)();
-            master = ctx.createGain(); master.gain.value = 0.16; master.connect(ctx.destination);
-          }
-          if (ctx.resume) ctx.resume();
-          playing = true; pass();
-        } catch (e) { playing = false; }
+        if (!this.supported() || isOff()) return;
+        if (!audio) { audio = new Audio(asset('images/antiauction/jingle-bells.m4a')); audio.loop = true; audio.volume = 0.35; audio.preload = 'auto'; }
+        var p = audio.play(); if (p && p.catch) p.catch(function () {});
       },
-      stop: function () { playing = false; clearTimeout(timer); if (ctx && ctx.suspend) ctx.suspend(); },
+      stop: function () { if (audio) audio.pause(); },
       toggle: function () { var off = !isOff(); setOff(off); if (off) this.stop(); else this.start(); return !off; }
     };
   })();
@@ -524,7 +498,7 @@
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'aa-modal-title');
-    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+'<div class="aa-modal__body"></div></div>';
+    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+(Music.supported()?'<a class="aa-modal__credit" href="https://incompetech.com" target="_blank" rel="noopener">Jingle Bells — Kevin MacLeod (CC BY 3.0)</a>':'')+'<div class="aa-modal__body"></div></div>';
     this.body = this.root.querySelector('.aa-modal__body');
     this.root.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) self.close(); if (e.target.closest && e.target.closest('[data-music]')) { Music.toggle(); self.paintMusic(); } });
     document.addEventListener('keydown', function (e) {

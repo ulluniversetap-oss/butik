@@ -173,7 +173,7 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 .aa-modal__credit { position: absolute; left: 0; right: 0; bottom: 5px; z-index: 1; text-align: center; font-size: 10px; line-height: 1; color: rgba(255, 255, 255, .55); text-decoration: none; }
 .aa-modal__credit:hover { text-decoration: underline; }
 .aa-modal__music:focus-visible { outline: 3px solid var(--aa-blue); outline-offset: 2px; }
-.aa-modal__card._list .aa-modal__music { background: #fff; }
+.aa-modal__card._list .aa-modal__music { background: #fff; right: 100px; }
 .aa-modal__close:focus-visible, .aa-btn:focus-visible, .aa-flat__tabs button:focus-visible { outline: 3px solid var(--aa-blue); outline-offset: 2px; }
 
 .aa-flat { display: grid; grid-template-columns: 1.15fr 1fr; }
@@ -287,25 +287,27 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 /* ---------- попап со всем блоком (из плашки) ---------- */
 .aa-modal__card._list { width: min(1380px, 100%); background: var(--color-gray-600, #f2f3f7); }
 .aa-pop { padding: 14px 48px 44px; }
-.aa-pop__head { margin-bottom: 36px; padding-right: 40px; }
+.aa-pop__head { margin-bottom: 36px; padding-right: 0; }
 .aa-pop__title {
   margin: 0 0 14px; font-family: var(--main-font, "Giorgio", sans-serif); font-weight: 400;
   font-size: 56px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: var(--aa-ink);
 }
 .aa-pop .aa__lead { font-size: 17px; }
 .aa-pop .aa__list { gap: 20px; }
-.aa-modal__card._list .aa-modal__close { background: #fff; }
+.aa-modal__card._list .aa-modal__close { background: #fff; right: 48px; }
 .aa-flat__back {
   align-self: flex-start; margin: -12px 0 16px; padding: 6px 0; border: 0; background: none; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--aa-blue);
 }
 .aa-flat__back:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 1100px) { .aa-pop { padding: 14px 28px 32px; } .aa-pop__title { font-size: 44px; } }
+@media (max-width: 1100px) { .aa-pop { padding: 14px 28px 32px; } .aa-pop__title { font-size: 44px; } .aa-modal__card._list .aa-modal__close { right: 28px; } .aa-modal__card._list .aa-modal__music { right: 80px; } }
 @media (max-width: 767px) {
   .aa-modal__card._list { border-radius: 20px; }
   .aa-pop { padding: 12px 16px 24px; }
-  .aa-pop__head { margin-bottom: 24px; padding-right: 44px; }
-  .aa-pop__title { font-size: 34px; }
+  .aa-pop__head { margin-bottom: 24px; padding-right: 0; }
+  .aa-pop__title { font-size: 34px; padding-right: 108px; }
+  .aa-modal__card._list .aa-modal__close { right: 16px; }
+  .aa-modal__card._list .aa-modal__music { right: 68px; }
   .aa-pop .aa__lead { font-size: 15px; }
 }
 

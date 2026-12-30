@@ -146,7 +146,7 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 }
 .aa-modal.is-open .aa-garland { opacity: 1; transform: none; }
 .aa-garland__in {
-  position: relative; width: max(100%, 760px); margin-left: calc((100% - max(100%, 760px)) / 2);
+  position: relative; width: max(100%, 760px); margin-left: calc((100% - max(100%, 760px)) / 2); margin-top: calc(-0.02 * max(100%, 760px));
   aspect-ratio: 2400 / 186; background: url("../images/antiauction/garland.webp") 0 0 / 100% 100% no-repeat;
 }
 .aa-garland__glow {

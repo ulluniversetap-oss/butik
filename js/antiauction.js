@@ -463,6 +463,53 @@
     node.classList.add('is-drop');
   }
 
+  /* ---------- новогодняя мелодия (Jingle Bells, без слов) ----------
+     Синтезируется в браузере (Web Audio), файлов не нужно. Играет, пока открыто окно антиаукциона;
+     кнопка 🔔 в углу выключает/включает звук, выбор запоминается. ?aa_music=0 — отключить совсем. */
+  var Music = (function () {
+    var BPM = 168, ctx = null, master = null, timer = null, playing = false;
+    var KEY = 'aa_music_off';
+    var N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0 };
+    var TUNE = [['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', 0.5], ['E4', 4],
+      ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', 0.5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', 0.5], ['E4', 0.5], ['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['D4', 2], ['G4', 2]];
+    var enabled = !/[?&]aa_music=0\b/.test(location.search);
+    function isOff() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+    function setOff(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
+    function note(freq, t, dur) {
+      [[1, 0.9, 'triangle'], [2, 0.25, 'sine']].forEach(function (h) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = h[2]; o.frequency.value = freq * h[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(h[1], t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + dur);
+      });
+    }
+    function pass() {
+      if (!playing) return;
+      var beat = 60 / BPM, t = ctx.currentTime + 0.05;
+      TUNE.forEach(function (n) { note(N[n[0]], t, n[1] * beat); t += n[1] * beat; });
+      timer = setTimeout(pass, (t - ctx.currentTime + 1.5) * 1000);   // пауза и снова
+    }
+    return {
+      supported: function () { return enabled && !!(window.AudioContext || window.webkitAudioContext); },
+      isOff: isOff,
+      start: function () {
+        if (!this.supported() || isOff() || playing) return;
+        try {
+          if (!ctx) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            master = ctx.createGain(); master.gain.value = 0.16; master.connect(ctx.destination);
+          }
+          if (ctx.resume) ctx.resume();
+          playing = true; pass();
+        } catch (e) { playing = false; }
+      },
+      stop: function () { playing = false; clearTimeout(timer); if (ctx && ctx.suspend) ctx.suspend(); },
+      toggle: function () { var off = !isOff(); setOff(off); if (off) this.stop(); else this.start(); return !off; }
+    };
+  })();
+
   /* ---------- карточка квартиры (модальное окно) ---------- */
   var modal = null;
   var cur = null;        // текущая квартира
@@ -477,9 +524,9 @@
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'aa-modal-title');
-    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button><div class="aa-modal__body"></div></div>';
+    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+'<div class="aa-modal__body"></div></div>';
     this.body = this.root.querySelector('.aa-modal__body');
-    this.root.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) self.close(); });
+    this.root.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) self.close(); if (e.target.closest && e.target.closest('[data-music]')) { Music.toggle(); self.paintMusic(); } });
     document.addEventListener('keydown', function (e) {
       if (!self.open_) return;
       if (e.key === 'Escape') self.close();
@@ -494,13 +541,22 @@
     this.root.classList.add('is-open');
     document.documentElement.classList.add('aa-lock');
     pauseSmoother(true);
+    this.paintMusic(); Music.start();
     focusFirst(this.root);
+  };
+  Modal.prototype.paintMusic = function () {
+    var b = this.root.querySelector('[data-music]'); if (!b) return;
+    var off = Music.isOff();
+    b.textContent = off ? '🔕' : '🔔';
+    b.setAttribute('aria-label', off ? 'Включить мелодию' : 'Выключить мелодию');
+    b.title = b.getAttribute('aria-label');
   };
   Modal.prototype.close = function () {
     this.open_ = false;
     this.root.classList.remove('is-open');
     document.documentElement.classList.remove('aa-lock');
     pauseSmoother(false);
+    Music.stop();
     if (this.prevFocus && this.prevFocus.focus) this.prevFocus.focus();
   };
   function focusFirst(root) {

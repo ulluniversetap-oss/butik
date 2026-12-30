@@ -137,23 +137,37 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
 .aa-modal__card._narrow { width: min(640px, 100%); }
 .aa-modal__card._narrow .aa-form { max-width: none; }
 html.aa-lock .marquiz-widget { visibility: hidden; }
-/* новогодние украшения окна: еловая гирлянда с огоньками (webp с прозрачным фоном) и снег */
-.aa-modal { padding-top: 92px; }
-.aa-modal__card { max-height: calc(100vh - 116px); }
+/* новогодние украшения окна: еловая гирлянда на всю ширину (webp с прозрачным фоном), мигающие огоньки и снег */
+.aa-modal { padding-top: var(--aa-gh, 100px); }
+.aa-modal__card { max-height: calc(100vh - var(--aa-gh, 100px) - 24px); }
 .aa-garland {
-  position: absolute; top: 0; left: 0; right: 0; height: 100px; pointer-events: none; z-index: 3;
-  background: url("../images/antiauction/garland.webp") center top / max(100%, 1100px) auto no-repeat;
-  opacity: 0; transform: translateY(-12px);
-  transition: opacity .6s ease .2s, transform .6s ease .2s;
+  position: absolute; top: 0; left: 0; right: 0; overflow: hidden; pointer-events: none; z-index: 3;
+  opacity: 0; transform: translateY(-12px); transition: opacity .6s ease .2s, transform .6s ease .2s;
 }
-.aa-modal.is-open .aa-garland { opacity: 1; transform: none; animation: aa-glow 2.6s ease-in-out infinite alternate .8s; }
-.aa-garland i { display: none; }
-@keyframes aa-glow { from { filter: brightness(.95) saturate(1); } to { filter: brightness(1.3) saturate(1.2); } }
+.aa-modal.is-open .aa-garland { opacity: 1; transform: none; }
+.aa-garland__in {
+  position: relative; width: max(100%, 760px); margin-left: calc((100% - max(100%, 760px)) / 2);
+  aspect-ratio: 2400 / 186; background: url("../images/antiauction/garland.webp") 0 0 / 100% 100% no-repeat;
+}
+.aa-garland__in b {
+  position: absolute; width: var(--s, 18px); height: var(--s, 18px); margin: calc(var(--s, 18px) / -2) 0 0 calc(var(--s, 18px) / -2);
+  border-radius: 50%; --c: rgba(255, 190, 90, .85);
+  background: radial-gradient(circle, #fff 0 14%, var(--c) 32%, transparent 70%);
+  animation: aa-blink var(--d, 2s) ease-in-out infinite; animation-delay: var(--t, 0s);
+}
+.aa-garland__in b:nth-child(4n+2) { --c: rgba(255, 90, 110, .8); }
+.aa-garland__in b:nth-child(4n+3) { --c: rgba(255, 225, 150, .9); }
+.aa-garland__in b:nth-child(4n)   { --c: rgba(120, 200, 255, .75); }
+.aa-garland__in b:nth-child(3n)::before, .aa-garland__in b:nth-child(3n)::after {   /* лучистый блик на шариках */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 260%; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff, transparent); transform: translate(-50%, -50%);
+}
+.aa-garland__in b:nth-child(3n)::after { transform: translate(-50%, -50%) rotate(90deg); }
+@keyframes aa-blink { 0%, 100% { opacity: .05; transform: scale(.5); } 45%, 55% { opacity: 1; transform: scale(1.15); } }
 .aa-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .aa-snow i { position: absolute; top: -12px; width: var(--w, 8px); height: var(--w, 8px); border-radius: 50%; background: #fff; opacity: .8; animation: aa-fall var(--d, 9s) linear infinite; }
 @keyframes aa-fall { to { transform: translate3d(40px, 105vh, 0); } }
-@media (prefers-reduced-motion: reduce) { .aa-modal.is-open .aa-garland, .aa-snow i { animation: none; } .aa-snow { display: none; } }
-@media (max-width: 640px) { .aa-modal { padding-top: 52px; } .aa-modal__card { max-height: calc(100vh - 76px); } .aa-garland { height: 52px; background-size: 760px auto; } }
+@media (prefers-reduced-motion: reduce) { .aa-snow { display: none; } .aa-garland__in b { animation: none; opacity: .7; } }
 .aa-modal__close {
   position: absolute; top: 14px; right: 14px; z-index: 2;
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
@@ -164,7 +178,7 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--aa-bg); color: var(--aa-ink); font-size: 20px; line-height: 1;
 }
-.aa-modal__credit { position: absolute; left: 18px; bottom: 6px; z-index: 2; font-size: 10px; line-height: 1; color: #9aa0a6; text-decoration: none; }
+.aa-modal__credit { position: absolute; left: 0; right: 0; bottom: 5px; z-index: 1; text-align: center; font-size: 10px; line-height: 1; color: rgba(255, 255, 255, .55); text-decoration: none; }
 .aa-modal__credit:hover { text-decoration: underline; }
 .aa-modal__music:focus-visible { outline: 3px solid var(--aa-blue); outline-offset: 2px; }
 .aa-modal__card._list .aa-modal__music { background: #fff; }

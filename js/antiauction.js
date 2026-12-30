@@ -511,7 +511,7 @@
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'aa-modal-title');
-    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-garland" aria-hidden="true"></div><div class="aa-snow" aria-hidden="true"></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+'<div class="aa-modal__body"></div></div>'+(Music.supported()?'<a class="aa-modal__credit" href="https://incompetech.com" target="_blank" rel="noopener">Jingle Bells — Kevin MacLeod (CC BY 3.0)</a>':'');
+    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-snow" aria-hidden="true"></div><div class="aa-modal__card"><div class="aa-garland" aria-hidden="true"></div><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+'<div class="aa-modal__body"></div></div>'+(Music.supported()?'<a class="aa-modal__credit" href="https://incompetech.com" target="_blank" rel="noopener">Jingle Bells — Kevin MacLeod (CC BY 3.0)</a>':'');
     this.body = this.root.querySelector('.aa-modal__body');
     this.garland = this.root.querySelector('.aa-garland');
     var snow = this.root.querySelector('.aa-snow');
@@ -538,11 +538,17 @@
     this.fillGarland(); this.paintMusic(); Music.start();
     focusFirst(this.root);
   };
-  Modal.prototype.fillGarland = function () {   // гирлянда на всю ширину: два слоя подсветки игрушек и огоньков в противофазе
+  Modal.prototype.fillGarland = function () {   // гирлянда на верхней кромке плашки: два слоя подсветки игрушек и огоньков в противофазе
+    var self = this;
     if (!this.garland.firstChild) {
       this.garland.innerHTML = '<div class="aa-garland__in"><i class="aa-garland__glow _a"></i><i class="aa-garland__glow _b"></i></div>';
+      if (window.ResizeObserver) {
+        new ResizeObserver(function () {
+          if (self.garland.offsetHeight) self.root.style.setProperty('--aa-gh', self.garland.offsetHeight + 'px');
+        }).observe(this.garland);
+      }
     }
-    this.root.style.setProperty('--aa-gh', this.garland.offsetHeight + 'px');   // отступ окна = высота гирлянды
+    if (this.garland.offsetHeight) this.root.style.setProperty('--aa-gh', this.garland.offsetHeight + 'px');
   };
   Modal.prototype.paintMusic = function () {
     var b = this.root.querySelector('[data-music]'); if (!b) return;

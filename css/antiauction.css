@@ -147,14 +147,14 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
 .aa-modal.is-open .aa-garland { opacity: 1; transform: none; }
 .aa-garland__in {
   position: relative; width: max(100%, 720px); margin-left: calc((100% - max(100%, 720px)) / 2); margin-top: calc(-0.008 * max(100%, 720px));
-  aspect-ratio: 2400 / 186; background: url("../images/antiauction/garland.webp") 0 0 / 100% 100% no-repeat;
+  aspect-ratio: 2400 / 228; background: url("../images/antiauction/garland.webp?v=2") 0 0 / 100% 100% no-repeat;
 }
 .aa-garland__glow {
   position: absolute; inset: 0; background: 0 0 / 100% 100% no-repeat;
   opacity: 0; animation: aa-shimmer 2.4s ease-in-out infinite;
 }
-.aa-garland__glow._a { background-image: url("../images/antiauction/garland-a.webp"); }
-.aa-garland__glow._b { background-image: url("../images/antiauction/garland-b.webp"); animation-delay: -1.2s; }
+.aa-garland__glow._a { background-image: url("../images/antiauction/garland-a.webp?v=2"); }
+.aa-garland__glow._b { background-image: url("../images/antiauction/garland-b.webp?v=2"); animation-delay: -1.2s; }
 @keyframes aa-shimmer { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .aa-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .aa-snow i { position: absolute; top: -12px; width: var(--w, 8px); height: var(--w, 8px); border-radius: 50%; background: #fff; opacity: .8; animation: aa-fall var(--d, 9s) linear infinite; }

@@ -137,13 +137,13 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
 .aa-modal__card._narrow { width: min(640px, 100%); }
 .aa-modal__card._narrow .aa-form { max-width: none; }
 html.aa-lock .marquiz-widget { visibility: hidden; }
-/* новогодние украшения окна: еловая гирлянда с огоньками (картинка на чёрном, mix-blend-mode убирает фон) и снег */
+/* новогодние украшения окна: еловая гирлянда с огоньками (webp с прозрачным фоном) и снег */
 .aa-modal { padding-top: 92px; }
 .aa-modal__card { max-height: calc(100vh - 116px); }
 .aa-garland {
   position: absolute; top: 0; left: 0; right: 0; height: 100px; pointer-events: none; z-index: 3;
-  background: url("../images/antiauction/garland.jpg") center top / max(100%, 1100px) auto no-repeat;
-  mix-blend-mode: screen; opacity: 0; transform: translateY(-12px);
+  background: url("../images/antiauction/garland.webp") center top / max(100%, 1100px) auto no-repeat;
+  opacity: 0; transform: translateY(-12px);
   transition: opacity .6s ease .2s, transform .6s ease .2s;
 }
 .aa-modal.is-open .aa-garland { opacity: 1; transform: none; animation: aa-glow 2.6s ease-in-out infinite alternate .8s; }

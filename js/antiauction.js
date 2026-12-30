@@ -538,12 +538,9 @@
     this.fillGarland(); this.paintMusic(); Music.start();
     focusFirst(this.root);
   };
-  var GLINTS = [[63.5, 18.82], [36.62, 18.82], [71.46, 23.66], [89.08, 36.56], [8.12, 7.53], [53.37, 13.44], [24.71, 11.83], [87.21, 2.69], [79.75, 17.2], [28.96, 23.66], [4.21, 22.58], [10.96, 37.1], [59.13, 9.14], [40.75, 13.44], [20.29, 17.2], [12.75, 2.69], [75.17, 25.27], [95.79, 22.58], [91.88, 4.3], [46.08, 8.6], [61.0, 58.6], [39.83, 60.22], [15.62, 39.25], [82.92, 48.92]];   // координаты (проценты картинки) лампочек и бликов на шариках гирлянды
-  Modal.prototype.fillGarland = function () {   // гирлянда на всю ширину, лампочки и шарики мигают
+  Modal.prototype.fillGarland = function () {   // гирлянда на всю ширину: два слоя подсветки игрушек и огоньков в противофазе
     if (!this.garland.firstChild) {
-      var h = '<div class="aa-garland__in">';
-      GLINTS.forEach(function (p, i) { h += '<b style="left:' + p[0] + '%;top:' + p[1] + '%;--t:' + ((i * 0.37) % 2.4).toFixed(2) + 's;--d:' + (1.4 + (i * 0.23) % 1.6).toFixed(2) + 's;--s:' + (i % 3 ? 18 : 28) + 'px"></b>'; });
-      this.garland.innerHTML = h + '</div>';
+      this.garland.innerHTML = '<div class="aa-garland__in"><i class="aa-garland__glow _a"></i><i class="aa-garland__glow _b"></i></div>';
     }
     this.root.style.setProperty('--aa-gh', this.garland.offsetHeight + 'px');   // отступ окна = высота гирлянды
   };

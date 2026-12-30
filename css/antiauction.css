@@ -149,25 +149,17 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
   position: relative; width: max(100%, 760px); margin-left: calc((100% - max(100%, 760px)) / 2);
   aspect-ratio: 2400 / 186; background: url("../images/antiauction/garland.webp") 0 0 / 100% 100% no-repeat;
 }
-.aa-garland__in b {
-  position: absolute; width: var(--s, 18px); height: var(--s, 18px); margin: calc(var(--s, 18px) / -2) 0 0 calc(var(--s, 18px) / -2);
-  border-radius: 50%; --c: rgba(255, 190, 90, .85);
-  background: radial-gradient(circle, #fff 0 14%, var(--c) 32%, transparent 70%);
-  animation: aa-blink var(--d, 2s) ease-in-out infinite; animation-delay: var(--t, 0s);
+.aa-garland__glow {
+  position: absolute; inset: 0; background: 0 0 / 100% 100% no-repeat;
+  opacity: 0; animation: aa-shimmer 2.4s ease-in-out infinite;
 }
-.aa-garland__in b:nth-child(4n+2) { --c: rgba(255, 90, 110, .8); }
-.aa-garland__in b:nth-child(4n+3) { --c: rgba(255, 225, 150, .9); }
-.aa-garland__in b:nth-child(4n)   { --c: rgba(120, 200, 255, .75); }
-.aa-garland__in b:nth-child(3n)::before, .aa-garland__in b:nth-child(3n)::after {   /* лучистый блик на шариках */
-  content: ""; position: absolute; left: 50%; top: 50%; width: 260%; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #fff, transparent); transform: translate(-50%, -50%);
-}
-.aa-garland__in b:nth-child(3n)::after { transform: translate(-50%, -50%) rotate(90deg); }
-@keyframes aa-blink { 0%, 100% { opacity: .05; transform: scale(.5); } 45%, 55% { opacity: 1; transform: scale(1.15); } }
+.aa-garland__glow._a { background-image: url("../images/antiauction/garland-a.webp"); }
+.aa-garland__glow._b { background-image: url("../images/antiauction/garland-b.webp"); animation-delay: -1.2s; }
+@keyframes aa-shimmer { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .aa-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .aa-snow i { position: absolute; top: -12px; width: var(--w, 8px); height: var(--w, 8px); border-radius: 50%; background: #fff; opacity: .8; animation: aa-fall var(--d, 9s) linear infinite; }
 @keyframes aa-fall { to { transform: translate3d(40px, 105vh, 0); } }
-@media (prefers-reduced-motion: reduce) { .aa-snow { display: none; } .aa-garland__in b { animation: none; opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .aa-snow { display: none; } .aa-garland__glow { animation: none; opacity: 0; } }
 .aa-modal__close {
   position: absolute; top: 14px; right: 14px; z-index: 2;
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;

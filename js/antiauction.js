@@ -467,7 +467,11 @@
      Запись: Kevin MacLeod (incompetech.com), лицензия CC BY 3.0 — автор указан в окне. Играет, пока открыто окно
      антиаукциона; кнопка 🔔 в углу выключает/включает звук, выбор запоминается. ?aa_music=0 — отключить совсем. */
   var Music = (function () {
-    var KEY = 'aa_music_off', audio = null;
+    var KEY = 'aa_music_off', audio = null, CHORUS = 20, fadeT = null;   // CHORUS — секунда записи, с которой начинается припев
+    function fade(to) {
+      clearInterval(fadeT); audio.volume = 0;
+      fadeT = setInterval(function () { audio.volume = Math.min(to, audio.volume + to / 12); if (audio.volume >= to) clearInterval(fadeT); }, 80);
+    }
     var enabled = !/[?&]aa_music=0\b/.test(location.search);
     function isOff() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     function setOff(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
@@ -476,7 +480,16 @@
       isOff: isOff,
       start: function () {
         if (!this.supported() || isOff()) return;
-        if (!audio) { audio = new Audio(asset('images/antiauction/jingle-bells.m4a')); audio.loop = true; audio.volume = 0.35; audio.preload = 'auto'; }
+        if (!audio) {
+          audio = new Audio(asset('images/antiauction/jingle-bells.m4a'));
+          audio.preload = 'auto';
+          audio.addEventListener('ended', function () { audio.currentTime = CHORUS; audio.play().catch(function () {}); });   // по кругу — с припева
+        }
+        {   // каждый раз начинаем с весёлого припева
+          try { audio.currentTime = CHORUS; } catch (e) {}
+          if (audio.readyState < 1) audio.addEventListener('loadedmetadata', function f() { audio.removeEventListener('loadedmetadata', f); audio.currentTime = CHORUS; });
+        }
+        fade(0.35);
         var p = audio.play(); if (p && p.catch) p.catch(function () {});
       },
       stop: function () { if (audio) audio.pause(); },
@@ -498,9 +511,16 @@
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'aa-modal-title');
-    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+(Music.supported()?'<a class="aa-modal__credit" href="https://incompetech.com" target="_blank" rel="noopener">Jingle Bells — Kevin MacLeod (CC BY 3.0)</a>':'')+'<div class="aa-modal__body"></div></div>';
+    this.root.innerHTML = '<div class="aa-modal__backdrop" data-close></div><div class="aa-garland" aria-hidden="true"></div><div class="aa-snow" aria-hidden="true"></div><div class="aa-modal__card"><button type="button" class="aa-modal__close" aria-label="Закрыть" data-close>×</button>'+(Music.supported()?'<button type="button" class="aa-modal__music" data-music></button>':'')+(Music.supported()?'<a class="aa-modal__credit" href="https://incompetech.com" target="_blank" rel="noopener">Jingle Bells — Kevin MacLeod (CC BY 3.0)</a>':'')+'<div class="aa-modal__body"></div></div>';
     this.body = this.root.querySelector('.aa-modal__body');
+    this.garland = this.root.querySelector('.aa-garland');
+    var snow = this.root.querySelector('.aa-snow');
+    for (var k = 0; k < 24; k++) {   // снежинки на затемнении
+      var fl = el('i'); fl.style.cssText = 'left:' + ((k * 41 + 7) % 100) + '%;--d:' + (7 + (k * 7) % 9) + 's;--w:' + (k % 2 ? 6 : 10) + 'px;animation-delay:-' + ((k * 3) % 11) + 's';
+      snow.appendChild(fl);
+    }
     this.root.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) self.close(); if (e.target.closest && e.target.closest('[data-music]')) { Music.toggle(); self.paintMusic(); } });
+    window.addEventListener('resize', function () { if (self.open_) self.fillGarland(); });
     document.addEventListener('keydown', function (e) {
       if (!self.open_) return;
       if (e.key === 'Escape') self.close();
@@ -515,8 +535,14 @@
     this.root.classList.add('is-open');
     document.documentElement.classList.add('aa-lock');
     pauseSmoother(true);
-    this.paintMusic(); Music.start();
+    this.fillGarland(); this.paintMusic(); Music.start();
     focusFirst(this.root);
+  };
+  Modal.prototype.fillGarland = function () {   // гирлянда по верху окна: лампочки мигают
+    var n = Math.ceil(window.innerWidth / 46) + 1;
+    if (this.garland.children.length === n) return;
+    var h = ''; for (var i = 0; i < n; i++) h += '<i></i>';
+    this.garland.innerHTML = h;
   };
   Modal.prototype.paintMusic = function () {
     var b = this.root.querySelector('[data-music]'); if (!b) return;

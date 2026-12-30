@@ -137,6 +137,27 @@ html.aa-lock, html.aa-lock body { overflow: hidden; }
 .aa-modal__card._narrow { width: min(640px, 100%); }
 .aa-modal__card._narrow .aa-form { max-width: none; }
 html.aa-lock .marquiz-widget { visibility: hidden; }
+/* новогодние украшения окна: мигающая гирлянда и снег */
+.aa-modal { padding-top: 46px; }
+.aa-modal__card { max-height: calc(100vh - 72px); }
+.aa-garland { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; overflow: hidden; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .5s ease .2s; }
+.aa-modal.is-open .aa-garland { opacity: 1; }
+.aa-garland i { position: relative; flex: 0 0 46px; height: 12px; border-bottom: 2px solid rgba(255, 255, 255, .55); border-radius: 0 0 50% 50%; }
+.aa-garland i::after {
+  content: ""; position: absolute; left: 50%; bottom: -17px; width: 10px; height: 15px; margin-left: -5px;
+  border-radius: 50% 50% 55% 55%; background: var(--c, #ff3b4e); box-shadow: 0 0 10px 3px var(--c, #ff3b4e);
+  animation: aa-twinkle 1.4s ease-in-out infinite; animation-delay: var(--t, 0s);
+}
+.aa-garland i:nth-child(4n+1) { --c: #ff3b4e; --t: 0s; }
+.aa-garland i:nth-child(4n+2) { --c: #ffc83a; --t: .35s; }
+.aa-garland i:nth-child(4n+3) { --c: #38d27a; --t: .7s; }
+.aa-garland i:nth-child(4n)   { --c: #3aa8ff; --t: 1.05s; }
+@keyframes aa-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.82); } }
+.aa-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.aa-snow i { position: absolute; top: -12px; width: var(--w, 8px); height: var(--w, 8px); border-radius: 50%; background: #fff; opacity: .8; animation: aa-fall var(--d, 9s) linear infinite; }
+@keyframes aa-fall { to { transform: translate3d(40px, 105vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .aa-garland i::after, .aa-snow i { animation: none; } .aa-snow { display: none; } }
+@media (max-width: 640px) { .aa-modal { padding-top: 40px; } .aa-modal__card { max-height: calc(100vh - 64px); } }
 .aa-modal__close {
   position: absolute; top: 14px; right: 14px; z-index: 2;
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;

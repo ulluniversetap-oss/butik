@@ -262,8 +262,8 @@ html.aa-lock .marquiz-widget { visibility: hidden; }
   .aa__head { flex-direction: column; align-items: flex-start; gap: 20px; }
   .aa__list { grid-template-columns: 1fr; }
   .aa-card__price { font-size: 26px; }
-  .aa-modal { padding: 0; align-items: flex-end; }
-  .aa-modal__card { max-height: 94vh; border-radius: 20px 20px 0 0; }
+  .aa-modal { padding: calc(var(--aa-gh, 60px) + 4px) 0 24px; align-items: flex-end; }
+  .aa-modal__card { max-height: calc(100vh - var(--aa-gh, 60px) - 28px); border-radius: 20px; }
   .aa-flat__media { padding: 20px; }
   .aa-flat__side { padding: 24px 20px 28px; }
   .aa-flat__title { font-size: 22px; }
